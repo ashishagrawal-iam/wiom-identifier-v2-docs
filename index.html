@@ -1,0 +1,1911 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Wiom CSP App · Identifier v2 · Section 1: CSP Identity</title>
+<style>
+  /* ── Wiom design tokens (mirrored from core/common/theme/WiomTokens.kt) ─── */
+  :root{
+    --brand-primary:        #D9008D;
+    --brand-secondary:      #4A1535;
+    --brand-primary-subtle: #FFCCED;
+    --text-primary:         #161021;
+    --text-secondary:       #5C5570;
+    --text-inverse:         #FFFFFF;
+    --bg-screen:            #FAF9FC;
+    --bg-surface:           #FFFFFF;
+    --stroke-primary:       #D7D3E0;
+    --state-positive:       #1E8E3E;
+    --state-negative:       #D32F2F;
+    --shadow:               0 2px 12px rgba(22,16,33,0.08);
+    --maxw:                 1100px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg-screen);color:var(--text-primary);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;line-height:1.55}
+  a{color:var(--brand-primary)}
+
+  /* ── Header ──────────────────────────────────────────────────────────── */
+  header{background:var(--brand-secondary);color:var(--text-inverse);padding:36px 24px}
+  header .wrap{max-width:var(--maxw);margin:0 auto}
+  header .eyebrow{font-size:12px;letter-spacing:0.16em;text-transform:uppercase;opacity:0.7;margin-bottom:8px}
+  header h1{margin:0 0 8px;font-size:34px;font-weight:700;letter-spacing:-0.01em}
+  header .lede{opacity:0.85;font-size:16px;max-width:760px}
+  header .meta{margin-top:18px;font-size:13px;opacity:0.65;font-family:"SF Mono",Consolas,monospace}
+
+  /* ── Section frame ───────────────────────────────────────────────────── */
+  section{max-width:var(--maxw);margin:0 auto;padding:48px 24px;border-bottom:1px solid var(--stroke-primary)}
+  section:last-child{border-bottom:none}
+  section h2{font-size:24px;margin:0 0 4px;font-weight:700}
+  section h2 .num{display:inline-block;background:var(--brand-primary);color:var(--text-inverse);font-size:13px;padding:3px 9px;border-radius:8px;margin-right:10px;vertical-align:middle;font-weight:600}
+  section .h2sub{color:var(--text-secondary);font-size:14px;margin:0 0 28px}
+  section h3{font-size:17px;margin:32px 0 8px;font-weight:600}
+  section p{margin:0 0 12px;font-size:15px}
+
+  /* ── Decision panel ──────────────────────────────────────────────────── */
+  .decision-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0 8px}
+  .decision{background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:12px;padding:16px 18px}
+  .decision .k{font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-secondary);margin-bottom:6px}
+  .decision .v{font-size:18px;font-weight:600;color:var(--text-primary);font-family:"SF Mono",Consolas,monospace}
+  .decision .why{font-size:13px;color:var(--text-secondary);margin-top:6px;line-height:1.45}
+
+  /* ── Big ID example ──────────────────────────────────────────────────── */
+  .id-explainer{background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:16px;padding:28px;margin:20px 0;text-align:center;box-shadow:var(--shadow)}
+  .id-explainer .id{font-family:"SF Mono",Consolas,monospace;font-size:54px;font-weight:700;letter-spacing:0.02em;color:var(--text-primary);margin-bottom:14px}
+  .id-explainer .id .prefix{color:var(--brand-primary)}
+  .id-explainer .id .body{color:var(--text-primary)}
+  .id-explainer .id .check{color:var(--state-positive)}
+  .id-explainer .id .sep{color:var(--text-secondary);font-weight:300}
+  .id-legend{display:flex;justify-content:center;gap:24px;font-size:12px;color:var(--text-secondary);flex-wrap:wrap}
+  .id-legend span{display:inline-flex;align-items:center;gap:6px}
+  .id-legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
+
+  /* ── Bullet panels ───────────────────────────────────────────────────── */
+  .panel{background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:12px;padding:18px 22px;margin:12px 0}
+  .panel ul{margin:8px 0 0;padding-left:20px}
+  .panel li{margin:6px 0;font-size:14.5px}
+  .panel li code{background:var(--brand-primary-subtle);padding:2px 6px;border-radius:4px;font-family:"SF Mono",Consolas,monospace;font-size:13px}
+
+  /* ── Two-column comparison ───────────────────────────────────────────── */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+  @media(max-width:680px){.compare{grid-template-columns:1fr}}
+  .compare .card{background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:12px;padding:16px 18px}
+  .compare .card.no{border-left:3px solid var(--state-negative)}
+  .compare .card.yes{border-left:3px solid var(--state-positive)}
+  .compare .card h4{margin:0 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-secondary);font-weight:600}
+  .compare .card .why{font-size:14px;color:var(--text-primary)}
+
+  /* ── Generation flow ─────────────────────────────────────────────────── */
+  .flow{display:flex;align-items:stretch;gap:8px;margin:16px 0;overflow-x:auto;padding-bottom:6px}
+  .flow .step{flex:1;min-width:160px;background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:12px;padding:14px 14px;text-align:center}
+  .flow .step .num{display:inline-block;background:var(--brand-secondary);color:var(--text-inverse);border-radius:50%;width:24px;height:24px;line-height:24px;font-size:12px;font-weight:600;margin-bottom:8px}
+  .flow .step .label{font-size:13px;color:var(--text-secondary);margin-bottom:4px}
+  .flow .step .val{font-family:"SF Mono",Consolas,monospace;font-size:15px;font-weight:600;color:var(--text-primary)}
+  .flow .arrow{align-self:center;color:var(--text-secondary);font-size:20px;flex:0}
+
+  /* ── Mobile preview rail ─────────────────────────────────────────────── */
+  .preview-rail{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:32px;margin:24px 0 8px;align-items:start}
+  .phone{background:#1a1a1a;border-radius:36px;padding:8px;width:280px;margin:0 auto;box-shadow:0 12px 40px rgba(0,0,0,0.12)}
+  .phone .screen{background:#fff;border-radius:30px;overflow:hidden;width:100%;aspect-ratio:9/19.5;position:relative}
+  .phone .screen img{width:100%;height:100%;object-fit:cover;display:block}
+  .phone .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:26px;background:#1a1a1a;border-radius:0 0 18px 18px;z-index:5}
+
+  /* HTML-rendered mobile screens (settings + idlogin) — pixel-spec match  */
+  .htmlscreen{width:100%;height:100%;background:var(--bg-screen);font-family:"Noto Sans Devanagari","Inter",-apple-system,sans-serif;font-size:14px;color:var(--text-primary);overflow:hidden;position:relative}
+  .htmlscreen .statusbar{height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 14px;font-size:11px;color:var(--text-primary);font-weight:600}
+  .htmlscreen .topbar{background:var(--brand-secondary);color:var(--text-inverse);padding:14px 16px;display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600}
+  .htmlscreen .back{font-size:18px;display:inline-block;width:24px}
+  .htmlscreen .sec{font-size:11px;color:var(--text-secondary);text-transform:none;padding:18px 16px 6px;font-weight:600}
+  .htmlscreen .row{background:var(--bg-surface);margin:6px 12px;border-radius:12px;padding:14px 14px;display:flex;align-items:center;gap:12px}
+  .htmlscreen .row .ico{font-size:18px;color:var(--brand-primary);width:24px;text-align:center}
+  .htmlscreen .row .lbl{flex:1}
+  .htmlscreen .row .name{font-size:15px;font-weight:600}
+  .htmlscreen .row .sub{font-size:12px;color:var(--text-secondary);margin-top:2px;font-family:"SF Mono",Consolas,monospace}
+  .htmlscreen .row .chev{color:var(--text-secondary);font-size:14px}
+  .htmlscreen .hint{padding:12px 16px 0;font-size:13px;font-weight:600}
+  .htmlscreen .field{margin:6px 16px;background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:24px;padding:14px 18px;display:flex;align-items:center;gap:10px}
+  .htmlscreen .field .pl{flex:1;font-family:"SF Mono",Consolas,monospace;color:var(--text-secondary);font-size:13px}
+  .htmlscreen .field.success{border:1px solid var(--state-positive)}
+  .htmlscreen .field.success .pl{color:var(--text-primary)}
+  .htmlscreen .help{margin:6px 22px;font-size:11px;color:var(--state-positive)}
+  .htmlscreen .cta{margin:18px 16px;background:var(--brand-primary);color:var(--text-inverse);border-radius:24px;padding:14px;text-align:center;font-weight:600}
+
+  /* Caption + highlight on each phone */
+  .phone-card .caption{text-align:center;margin-top:12px}
+  .phone-card .caption .title{font-weight:600;font-size:14px;color:var(--text-primary)}
+  .phone-card .caption .sub{font-size:12px;color:var(--text-secondary);margin-top:2px}
+  .phone-card .badge{display:inline-block;background:var(--brand-primary-subtle);color:var(--brand-secondary);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;margin-bottom:8px;letter-spacing:0.02em}
+
+  /* Surface table */
+  table.surfaces{width:100%;border-collapse:collapse;margin:16px 0;background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:12px;overflow:hidden;font-size:14px}
+  table.surfaces th,table.surfaces td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--stroke-primary)}
+  table.surfaces th{background:var(--bg-screen);font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary)}
+  table.surfaces tr:last-child td{border-bottom:none}
+  table.surfaces code{font-family:"SF Mono",Consolas,monospace;font-size:12.5px;color:var(--brand-primary)}
+
+  /* Footnote */
+  footer{max-width:var(--maxw);margin:0 auto;padding:32px 24px;color:var(--text-secondary);font-size:12px}
+  footer a{color:var(--text-secondary)}
+
+  /* ── Verhoeff deep-dive specific ─────────────────────────────────────── */
+  pre.code{background:#1e1b27;color:#e8e3f0;padding:18px 20px;border-radius:10px;font-family:"SF Mono",Consolas,monospace;font-size:13px;line-height:1.55;overflow-x:auto;margin:12px 0}
+  pre.code .comment{color:#8e889c}
+  pre.code .key{color:#ff7eb5}
+  pre.code .num{color:#ffd56a}
+  pre.code .str{color:#a3e07e}
+  table.matrix{border-collapse:collapse;font-family:"SF Mono",Consolas,monospace;font-size:12px;margin:10px 0}
+  table.matrix th,table.matrix td{border:1px solid var(--stroke-primary);padding:5px 8px;text-align:center;min-width:26px}
+  table.matrix th{background:var(--bg-screen);color:var(--text-secondary);font-weight:600}
+  table.matrix .axis{background:var(--bg-screen);color:var(--text-secondary);font-weight:600}
+  .matrix-wrap{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin:12px 0}
+  .matrix-wrap .mwrap h5{margin:0 0 6px;font-size:13px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.05em}
+  .callout{background:linear-gradient(180deg,var(--brand-primary-subtle) 0%,#fff 100%);border:1px solid var(--brand-primary-subtle);border-left:4px solid var(--brand-primary);border-radius:10px;padding:14px 18px;margin:14px 0;font-size:14.5px}
+  .callout strong{color:var(--brand-secondary)}
+  .ev-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-family:"SF Mono",Consolas,monospace;font-size:13px;margin:10px 0;background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:8px;overflow:hidden}
+  .ev-grid > div{padding:8px 12px;border-bottom:1px solid var(--stroke-primary)}
+  .ev-grid > div:nth-child(3n){border-right:none}
+  .ev-grid > div{border-right:1px solid var(--stroke-primary)}
+  .ev-grid .head{background:var(--bg-screen);color:var(--text-secondary);font-size:11px;text-transform:uppercase;letter-spacing:0.06em;font-family:inherit;font-weight:600}
+  .ev-grid .pass{color:var(--state-positive);font-weight:700}
+  .ev-grid .fail{color:var(--state-negative);font-weight:700}
+  @media(max-width:680px){.ev-grid{grid-template-columns:1fr}.ev-grid > div{border-right:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Wiom CSP App · Identifier v2</div>
+    <h1>Identifier v2 — locked specifications</h1>
+    <p class="lede">Per-family specifications for every human-facing identifier in the Wiom CSP App, locked one section at a time. Shared source of truth for engineering — each family has format, generation rules, where it appears in the UI, and what backend must do.</p>
+    <div class="meta">Branch: <code>Identifier-v2</code>  ·  Locked 2026-05-16  ·  Doctrine: <em>Identity &amp; Identifier Architecture Framework</em></div>
+    <div style="margin-top:22px;font-size:13px;display:flex;gap:18px;flex-wrap:wrap">
+      <a href="#part-a" style="color:#fff;text-decoration:none;background:rgba(255,255,255,0.12);padding:6px 14px;border-radius:999px">Part A · CSP Identity (P)</a>
+      <a href="#part-b" style="color:#fff;text-decoration:none;background:rgba(255,255,255,0.12);padding:6px 14px;border-radius:999px">Part B · Customer Identity (C)</a>
+      <a href="#part-d" style="color:#fff;text-decoration:none;background:rgba(255,255,255,0.12);padding:6px 14px;border-radius:999px">Part D · Connection (L)</a>
+      <a href="#part-f" style="color:#fff;text-decoration:none;background:rgba(255,255,255,0.12);padding:6px 14px;border-radius:999px">Part F · Install Ticket (I)</a>
+      <a href="#part-g" style="color:#fff;text-decoration:none;background:rgba(255,255,255,0.12);padding:6px 14px;border-radius:999px">Part G · Service / Restore Ticket (T)</a>
+      <a href="#part-h" style="color:#fff;text-decoration:none;background:rgba(255,255,255,0.12);padding:6px 14px;border-radius:999px">Part H · NBREC + Pickup Ticket (R)</a>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════════════════════ PART A — CSP IDENTITY ═══════════════════ -->
+<section id="part-a" style="background:var(--brand-secondary);color:#fff;border-bottom:none">
+  <div class="eyebrow" style="color:#fff;opacity:0.7;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:8px">Part A</div>
+  <h2 style="color:#fff;font-size:30px">CSP Identity · <code style="background:transparent;color:#fff;font-family:'SF Mono',Consolas,monospace;font-size:26px">P-XXX-XXX-D</code></h2>
+  <p style="color:rgba(255,255,255,0.85);font-size:15px;max-width:760px;margin-top:6px">The Wiom partner's own identifier. Used in the sidebar profile chip, settings, login-by-ID, and support escalation. 6-digit body, Verhoeff check, deterministic scramble of internal PK.</p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">A1</span>The locked format</h2>
+  <p class="h2sub">One letter prefix, six digits, one Verhoeff check digit. Hyphens cosmetic.</p>
+
+  <div class="id-explainer">
+    <div class="id">
+      <span class="prefix">P</span><span class="sep">-</span><span class="body">204</span><span class="sep">-</span><span class="body">815</span><span class="sep">-</span><span class="check">6</span>
+    </div>
+    <div class="id-legend">
+      <span><i style="background:var(--brand-primary)"></i> Type prefix · <code>P</code> = Partner</span>
+      <span><i style="background:var(--text-primary)"></i> Body · 6 digits, scrambled</span>
+      <span><i style="background:var(--state-positive)"></i> Verhoeff check digit</span>
+    </div>
+  </div>
+
+  <div class="decision-grid">
+    <div class="decision">
+      <div class="k">Prefix</div>
+      <div class="v">P</div>
+      <div class="why">Single uppercase letter. Reads as “P” on a phone call. Reserved for Partners only.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Body length</div>
+      <div class="v">6 digits</div>
+      <div class="why">9 × 10⁵ slots after excluding leading zero. ~900,000 unique CSPs.</div>
+    </div>
+    <div class="decision">
+      <div class="k">First digit</div>
+      <div class="v">1 – 9</div>
+      <div class="why">Leading zero forbidden. Removes the hardest dictation / OCR case.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Check digit</div>
+      <div class="v">Verhoeff</div>
+      <div class="why">1 trailing digit. Catches every single-digit error AND every adjacent transposition — the two failure modes that dominate when CSPs dictate over the phone.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Portability</div>
+      <div class="v">Forever</div>
+      <div class="why">Same <code>P-…</code> ID stays with the CSP across exit / rejoin. Aadhaar-style permanence.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Hyphens</div>
+      <div class="v">Cosmetic</div>
+      <div class="why">Stored without (<code>P2048156</code>), rendered with (<code>P-204-815-6</code>). Parser tolerant of either.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">A2</span>How the 6 digits get chosen</h2>
+  <p class="h2sub">Deterministic scramble, not random.</p>
+
+  <p>Backend already keeps a sequential primary key per CSP (<code>csp_pk = 1, 2, 3, …</code>). The display ID is generated by passing this key through a <strong>secret-keyed permutation</strong> over the integer range <code>0 – 899,999</code>, then offsetting by <code>+100,000</code> to land in <code>100,000 – 999,999</code> (first digit ≥ 1). The Verhoeff check digit is appended.</p>
+
+  <div class="flow">
+    <div class="step">
+      <div class="num">1</div>
+      <div class="label">Internal PK</div>
+      <div class="val">47312</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">2</div>
+      <div class="label">Feistel / MMI<br/>scramble</div>
+      <div class="val">104815</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">3</div>
+      <div class="label">Add 100,000<br/>(first digit ≥ 1)</div>
+      <div class="val">204815</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">4</div>
+      <div class="label">Append Verhoeff</div>
+      <div class="val">2048156</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">5</div>
+      <div class="label">Format for display</div>
+      <div class="val">P-204-815-6</div>
+    </div>
+  </div>
+
+  <h3>Why scramble, not random?</h3>
+  <div class="compare">
+    <div class="card no">
+      <h4>Pure random + retry on collision</h4>
+      <div class="why">Works at 10k CSPs. At 500k+ out of 900k slots, collision rate climbs sharply and signup-time retries start cascading. Operational cliff hidden until growth hits it.</div>
+    </div>
+    <div class="card yes">
+      <h4>Deterministic scramble  ←  picked</h4>
+      <div class="why"><strong>Zero collisions ever.</strong> Output looks random to outsiders. Reversible internally — backend can map <code>P-204-815-6 → csp_pk 47312</code> without storing a lookup table. Same approach Aadhaar uses, proven at India scale.</div>
+    </div>
+  </div>
+
+  <h3>What this guarantees</h3>
+  <div class="panel">
+    <ul>
+      <li><strong>No business-metric leak.</strong> An outside observer cannot tell from <code>P-204-815-6</code> and <code>P-718-330-2</code> that they were created days apart, or estimate total CSP count.</li>
+      <li><strong>No enumeration.</strong> Without the scramble secret, the next ID in line is unpredictable. Sequential scraping fails.</li>
+      <li><strong>No allocation table.</strong> One pure function, no “next free ID” coordination, no contention under burst signups.</li>
+      <li><strong>Permanence.</strong> The mapping is fixed once the secret is fixed — CSP keeps the same ID across exit and rejoin.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">A3</span>Why numeric, why this length</h2>
+  <p class="h2sub">Optimised for Indian field conditions, not theoretical compression.</p>
+
+  <div class="compare">
+    <div class="card yes">
+      <h4>Numeric — what we picked</h4>
+      <div class="why">Dictates cleanly over a noisy call (a CSP on a scooter to a call-center teammate). Reads identically in Hindi, Urdu, Bengali, Tamil. No O/0 or I/1 ambiguity on a router sticker. Sits on the dedicated number pad on a budget Android — no IME shifts.</div>
+    </div>
+    <div class="card no">
+      <h4>Alphanumeric — rejected</h4>
+      <div class="why">Saves ~2 characters per ID. Loses on every channel that isn’t a database: B/D/P/T collapse on voice, B/8/S/5/Z/2 collapse on handwriting, requires English literacy. PAN is the cautionary tale already running at national scale.</div>
+    </div>
+  </div>
+
+  <h3>Why 6 digits today, expandable to 7 later</h3>
+  <p>6-digit body gives ~900k unique CSPs — comfortably above current scale. When the live CSP count crosses ~500k (≈55% utilisation), the format expands to <code>P-XXXX-XXX-D</code> (9 million slots). The app parser is already length-agnostic: a single line in <code>WiomIdType.bodyLength</code> flips from 6 to 7 with no migration, no breaking change.</p>
+
+  <p>This is the doctrine’s <strong>Variable-Length Expansion Doctrine</strong>: parsers validate on prefix + checksum, never on fixed body length.</p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">A4</span>Verhoeff — the one digit doing the heavy lifting</h2>
+  <p class="h2sub">What it is, why we picked it over Luhn, and how it actually works under the hood.</p>
+
+  <h3>4.1 — What it is</h3>
+  <p>The <strong>Verhoeff check-digit algorithm</strong> was published in 1969 by Dutch mathematician <strong>Jacobus Verhoeff</strong> in a monograph titled <em>Error Detecting Decimal Codes</em>. He sat with stacks of telegraph transcription logs from the Dutch postal service, classified every single error he could find, and asked: <em>what is the smallest amount of redundancy that catches every error real humans actually make?</em></p>
+
+  <p>His answer was a single trailing digit, computed using the algebra of the dihedral group <strong>D₅</strong> (the symmetries of a regular pentagon — 5 rotations and 5 reflections, 10 elements total — which maps onto the 10 decimal digits).</p>
+
+  <div class="callout">
+    <strong>The crucial mathematical property:</strong> the dihedral group is <em>non-commutative</em>. The order in which digits are combined matters. This is what makes Verhoeff catch transpositions that Luhn (which uses ordinary addition modulo 10, a commutative operation) misses.
+  </div>
+
+  <h3>4.2 — What errors it catches</h3>
+  <p>Verhoeff was designed specifically against the error frequencies Verhoeff observed in real telegram and bank-deposit data. Below is what fails the check locally, and what it caught in the original 1969 dataset:</p>
+
+  <table class="surfaces">
+    <thead><tr><th>Error class</th><th>Example (correct → wrong)</th><th>Frequency in real data</th><th>Verhoeff catches?</th><th>Luhn catches?</th></tr></thead>
+    <tbody>
+      <tr><td>Single-digit substitution</td><td><code>2048156 → 2058156</code></td><td>~79%</td><td><span style="color:var(--state-positive);font-weight:700">100%</span></td><td><span style="color:var(--state-positive);font-weight:700">100%</span></td></tr>
+      <tr><td>Adjacent transposition</td><td><code>2048156 → 2408156</code></td><td>~10%</td><td><span style="color:var(--state-positive);font-weight:700">100%</span></td><td>~88% (misses <code>0↔9</code>, <code>09↔90</code>)</td></tr>
+      <tr><td>Twin error (<code>aa → bb</code>)</td><td><code>2008156 → 2118156</code></td><td>~0.6%</td><td><span style="color:var(--state-positive);font-weight:700">100%</span></td><td>variable</td></tr>
+      <tr><td>Jump transposition (<code>acb → bca</code>)</td><td><code>2048156 → 2480156</code></td><td>~0.8%</td><td>~95%</td><td>~95%</td></tr>
+      <tr><td>Jump twin (<code>aca → bcb</code>)</td><td><code>2048156 → 3043156</code></td><td>~0.3%</td><td>~95%</td><td>variable</td></tr>
+    </tbody>
+  </table>
+
+  <p>The two big classes — single-digit substitution and adjacent transposition — together cover ~89% of all transcription errors. <strong>Verhoeff catches 100% of both.</strong> That single property is why we picked it.</p>
+
+  <h3>4.3 — Why not Luhn?</h3>
+  <div class="compare">
+    <div class="card no">
+      <h4>Luhn (credit-card algorithm)</h4>
+      <div class="why">Simpler, faster, easier to memorise. But uses ordinary addition mod 10 — a <em>commutative</em> operation. Because <code>a+b = b+a</code>, swapping two adjacent digits like <code>09 ↔ 90</code> produces the same sum and the same check digit. <strong>Misses roughly 12% of adjacent transpositions</strong> — exactly the error class that dominates voice dictation.</div>
+    </div>
+    <div class="card yes">
+      <h4>Verhoeff (this scheme)</h4>
+      <div class="why">Three small lookup tables, runs in microseconds. The non-commutative dihedral group means <code>09</code> and <code>90</code> combine to <em>different</em> values — so adjacent transposition always changes the check digit. <strong>0% miss rate on adjacent transpositions.</strong></div>
+    </div>
+  </div>
+
+  <h3>4.4 — Real-world adoption in India</h3>
+  <div class="callout">
+    <strong>Aadhaar uses Verhoeff.</strong> Every 12-digit Aadhaar number you see ends in a Verhoeff check digit computed exactly the same way. UIDAI picked Verhoeff explicitly for the Indian-field-conditions reason: voice dictation between aadhaar enrolment agents and supervisors was the dominant error channel, and Luhn was insufficient. <em>~1.4 billion Aadhaar numbers in circulation — the largest production deployment of Verhoeff anywhere in the world.</em>
+  </div>
+  <p>Other adopters: German <em>Personalausweis</em>, Czech birth-ID, several European banking identifiers, ISO/IEC 7064 part of the spec family. Wiom inherits a battle-tested algorithm — we are not inventing anything.</p>
+
+  <h3>4.5 — How the math actually works</h3>
+  <p>Three lookup tables, each 10×10, plus one 10-element inverse table. No multiplication, no modulo arithmetic in the hot path — just table lookups. Constant-time. Same answer on a flagship phone, a budget Android, and the server.</p>
+
+  <div class="matrix-wrap">
+    <div class="mwrap">
+      <h5>d table (dihedral multiplication)</h5>
+      <table class="matrix">
+        <tr><th></th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr>
+        <tr><th class="axis">0</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td></tr>
+        <tr><th class="axis">1</th><td>1</td><td>2</td><td>3</td><td>4</td><td>0</td><td>6</td><td>7</td><td>8</td><td>9</td><td>5</td></tr>
+        <tr><th class="axis">2</th><td>2</td><td>3</td><td>4</td><td>0</td><td>1</td><td>7</td><td>8</td><td>9</td><td>5</td><td>6</td></tr>
+        <tr><th class="axis">3</th><td>3</td><td>4</td><td>0</td><td>1</td><td>2</td><td>8</td><td>9</td><td>5</td><td>6</td><td>7</td></tr>
+        <tr><th class="axis">4</th><td>4</td><td>0</td><td>1</td><td>2</td><td>3</td><td>9</td><td>5</td><td>6</td><td>7</td><td>8</td></tr>
+        <tr><th class="axis">5</th><td>5</td><td>9</td><td>8</td><td>7</td><td>6</td><td>0</td><td>4</td><td>3</td><td>2</td><td>1</td></tr>
+        <tr><th class="axis">6</th><td>6</td><td>5</td><td>9</td><td>8</td><td>7</td><td>1</td><td>0</td><td>4</td><td>3</td><td>2</td></tr>
+        <tr><th class="axis">7</th><td>7</td><td>6</td><td>5</td><td>9</td><td>8</td><td>2</td><td>1</td><td>0</td><td>4</td><td>3</td></tr>
+        <tr><th class="axis">8</th><td>8</td><td>7</td><td>6</td><td>5</td><td>9</td><td>3</td><td>2</td><td>1</td><td>0</td><td>4</td></tr>
+        <tr><th class="axis">9</th><td>9</td><td>8</td><td>7</td><td>6</td><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td><td>0</td></tr>
+      </table>
+    </div>
+    <div class="mwrap">
+      <h5>inv table (multiplicative inverse)</h5>
+      <table class="matrix">
+        <tr><th>x</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr>
+        <tr><th class="axis">inv[x]</th><td>0</td><td>4</td><td>3</td><td>2</td><td>1</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td></tr>
+      </table>
+      <h5 style="margin-top:18px">p table (permutation, 8 rows × 10 columns)</h5>
+      <p style="font-size:12px;color:var(--text-secondary);font-family:'SF Mono',monospace;line-height:1.7">
+        p[0] = 0 1 2 3 4 5 6 7 8 9<br>
+        p[1] = 1 5 7 6 2 8 3 0 9 4<br>
+        p[2] = 5 8 0 3 7 9 6 1 4 2<br>
+        p[3] = 8 9 1 6 0 4 3 5 2 7<br>
+        p[4] = 9 4 5 3 1 2 6 8 7 0<br>
+        p[5] = 4 2 8 6 5 7 3 9 0 1<br>
+        p[6] = 2 7 9 3 8 0 6 4 1 5<br>
+        p[7] = 7 0 4 6 9 1 3 2 5 8
+      </p>
+    </div>
+  </div>
+
+  <h3>4.6 — The algorithm, in pseudocode</h3>
+  <pre class="code"><span class="comment">// Compute check digit for a numeric body.</span>
+<span class="key">function</span> compute(body):
+    c = <span class="num">0</span>
+    reversed = body.reverse()
+    <span class="key">for</span> i <span class="key">in</span> 0..reversed.length-1:
+        digit = reversed[i].asInt
+        c = d[c][p[(i+<span class="num">1</span>) % <span class="num">8</span>][digit]]
+    <span class="key">return</span> inv[c]
+
+<span class="comment">// Validate body+check together. Result is 0 if valid.</span>
+<span class="key">function</span> isValid(bodyWithCheck):
+    c = <span class="num">0</span>
+    reversed = bodyWithCheck.reverse()
+    <span class="key">for</span> i <span class="key">in</span> 0..reversed.length-1:
+        digit = reversed[i].asInt
+        c = d[c][p[i % <span class="num">8</span>][digit]]
+    <span class="key">return</span> c == <span class="num">0</span></pre>
+
+  <p>The implementation in this repo lives at <code>core/common/.../identifiers/Verhoeff.kt</code> and is ~60 lines of Kotlin. It's <code>internal</code> — direct callers go through <code>WiomIdParser</code> / <code>WiomIdValidator</code> / <code>WiomIdFormatter</code>.</p>
+
+  <h3>4.7 — Worked example: P-204-815-6</h3>
+  <p>Body is <code>204815</code>. Reversed: <code>5,1,8,4,0,2</code>. Walk the loop:</p>
+
+  <pre class="code">i=<span class="num">0</span>  digit=<span class="num">5</span>   p[(0+1)%8][5] = p[1][5] = <span class="num">8</span>   c = d[<span class="num">0</span>][<span class="num">8</span>] = <span class="num">8</span>
+i=<span class="num">1</span>  digit=<span class="num">1</span>   p[(1+1)%8][1] = p[2][1] = <span class="num">8</span>   c = d[<span class="num">8</span>][<span class="num">8</span>] = <span class="num">0</span>
+i=<span class="num">2</span>  digit=<span class="num">8</span>   p[(2+1)%8][8] = p[3][8] = <span class="num">2</span>   c = d[<span class="num">0</span>][<span class="num">2</span>] = <span class="num">2</span>
+i=<span class="num">3</span>  digit=<span class="num">4</span>   p[(3+1)%8][4] = p[4][4] = <span class="num">1</span>   c = d[<span class="num">2</span>][<span class="num">1</span>] = <span class="num">3</span>
+i=<span class="num">4</span>  digit=<span class="num">0</span>   p[(4+1)%8][0] = p[5][0] = <span class="num">4</span>   c = d[<span class="num">3</span>][<span class="num">4</span>] = <span class="num">2</span>
+i=<span class="num">5</span>  digit=<span class="num">2</span>   p[(5+1)%8][2] = p[6][2] = <span class="num">9</span>   c = d[<span class="num">2</span>][<span class="num">9</span>] = <span class="num">6</span>
+
+check = inv[<span class="num">6</span>] = <span class="num">6</span>     <span class="comment">// → final ID is P-204-815-6 ✓</span></pre>
+
+  <h3>4.8 — End-to-end behaviour the user sees</h3>
+  <div class="ev-grid">
+    <div class="head">CSP types</div>
+    <div class="head">App response</div>
+    <div class="head">Backend round-trips?</div>
+
+    <div><code>P-204-815-6</code></div>
+    <div class="pass">✓ Submit enabled</div>
+    <div>Yes — body sent</div>
+
+    <div><code>P-205-815-6</code><br><span style="font-size:11px;color:var(--text-secondary)">one digit off</span></div>
+    <div class="fail">✗ "ID में गलती है, फिर से देखें"</div>
+    <div>No — gate held locally</div>
+
+    <div><code>P-024-815-6</code><br><span style="font-size:11px;color:var(--text-secondary)">2↔0 transposed</span></div>
+    <div class="fail">✗ same message</div>
+    <div>No — gate held locally</div>
+
+    <div><code>P-204-815-1</code><br><span style="font-size:11px;color:var(--text-secondary)">check digit wrong</span></div>
+    <div class="fail">✗ same message</div>
+    <div>No — gate held locally</div>
+
+    <div><code>P-204-815</code><br><span style="font-size:11px;color:var(--text-secondary)">too short</span></div>
+    <div class="fail">✗ "7 digits expected"</div>
+    <div>No — length error first</div>
+
+    <div><code>Z-204-815-6</code><br><span style="font-size:11px;color:var(--text-secondary)">unknown prefix</span></div>
+    <div class="fail">✗ "ID सही नहीं है"</div>
+    <div>No — prefix unknown</div>
+  </div>
+
+  <h3>4.9 — Test vectors for backend implementers</h3>
+  <p>Below are <strong>Verhoeff-valid</strong> canonical strings the backend can use to verify its own implementation. Each one passes <code>Verhoeff.isValid(body + check)</code> in our Kotlin reference. Paste these into your unit tests:</p>
+
+  <pre class="code"><span class="comment">// CSP IDs — 6-digit body + Verhoeff check</span>
+<span class="str">"P2048156"</span>   <span class="comment">// body 204815, check 6  → display "P-204-815-6"</span>
+<span class="str">"P1000004"</span>   <span class="comment">// body 100000, check 4  → display "P-100-000-4"</span>
+<span class="str">"P9999993"</span>   <span class="comment">// body 999999, check 3  → display "P-999-999-3"</span>
+<span class="str">"P7183301"</span>   <span class="comment">// body 718330, check 1  → display "P-718-330-1"</span>
+
+<span class="comment">// Counter-examples — every one of these MUST be rejected</span>
+<span class="str">"P2048157"</span>   <span class="comment">// wrong check digit</span>
+<span class="str">"P2058156"</span>   <span class="comment">// one digit substituted (204→205)</span>
+<span class="str">"P2408156"</span>   <span class="comment">// adjacent transposition (04→40)</span>
+<span class="str">"P0048156"</span>   <span class="comment">// leading zero forbidden</span>
+<span class="str">"P204815"</span>    <span class="comment">// missing check digit</span></pre>
+
+  <h3>4.10 — Why this matters for Wiom specifically</h3>
+  <div class="panel">
+    <ul>
+      <li><strong>Voice-channel dominance.</strong> The Wiom support ↔ CSP loop runs predominantly on phone calls. A CSP standing in a stairwell with patchy network reads their ID aloud; an internal teammate types it. This is exactly the dictation context that adjacent-transposition errors dominate. Verhoeff is the right tool, not Luhn.</li>
+      <li><strong>Cheap, dumb, fast.</strong> Three table lookups per digit. Runs on a 4-year-old Android with 1 GB RAM in microseconds. Negligible APK size impact (~250 bytes for the three tables).</li>
+      <li><strong>No backend round-trip wasted.</strong> A wrong ID never reaches the server — protects request budget, eliminates a "no such ID" log noise class, and means a typo on a CSP ID can never accidentally open a different CSP's record.</li>
+      <li><strong>Trust posture.</strong> Aligns with the Wiom-way principle of never blaming the user. The error message is "ID में गलती है, फिर से देखें" (there's a mistake in the ID, please look again), not "invalid input" — and it appears <em>before</em> the user taps submit, not after a failed lookup. The technology serves the tone.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">A5</span>Where CSP ID appears on the UI</h2>
+  <p class="h2sub">Live screen + spec-perfect mockups, all rendered from the running APK or its design tokens.</p>
+
+  <table class="surfaces">
+    <thead><tr><th>#</th><th>Surface</th><th>Source file</th><th>Read / Write</th></tr></thead>
+    <tbody>
+      <tr><td>5.1</td><td>Sidebar profile chip</td><td><code>core/common/.../composables/WiomDrawer.kt</code></td><td>Read</td></tr>
+      <tr><td>5.2</td><td>Settings → Profile section</td><td><code>feature/settings/.../ui/SettingsHomeScreen.kt</code></td><td>Read</td></tr>
+      <tr><td>5.3</td><td>Login by ID (gated)</td><td><code>feature/auth/.../ui/IdLoginScreen.kt</code></td><td>Write (typed)</td></tr>
+      <tr><td>5.4</td><td>Debug profile panel</td><td><code>feature/home/.../ui/debug/HomeDebugScreen.kt</code></td><td>Read</td></tr>
+      <tr><td>5.5</td><td>Shared-log header</td><td><code>core/logging/.../WiomLogFormatter.kt</code></td><td>Read (logs)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="preview-rail">
+
+    <!-- ─── LIVE DRAWER ─── -->
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">5.1 · LIVE FROM APK</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <img src="screens/csp-drawer-live.png" alt="Sidebar drawer with CSP ID P-204-815-6" />
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Sidebar profile chip</div>
+        <div class="sub">Shows CSP name + <code>P-204-815-6 · एडमिन</code> on the dark brand header. Visible the moment the CSP opens the drawer.</div>
+      </div>
+    </div>
+
+    <!-- ─── SETTINGS PROFILE ROW (HTML mockup, pixel-spec) ─── -->
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">5.2 · SPEC MOCKUP</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <div class="htmlscreen">
+            <div class="statusbar"><span>1:55</span><span>● ● ●</span></div>
+            <div class="topbar"><span class="back">←</span><span>सेटिंग्स</span></div>
+            <div class="sec">प्रोफ़ाइल</div>
+            <div class="row">
+              <div class="ico">👤</div>
+              <div class="lbl">
+                <div class="name">Rajesh Kumar</div>
+                <div class="sub">एडमिन · P-204-815-6</div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="ico">🪪</div>
+              <div class="lbl"><div class="name" style="font-weight:500">केवाईसी</div></div>
+              <div class="chev">›</div>
+            </div>
+            <div class="row">
+              <div class="ico">🅰</div>
+              <div class="lbl"><div class="name" style="font-weight:500">भाषा चुनें</div></div>
+              <div class="chev">›</div>
+            </div>
+            <div class="row">
+              <div class="ico">⎋</div>
+              <div class="lbl"><div class="name" style="font-weight:500">लॉगआउट</div></div>
+              <div class="chev">›</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Settings → Profile row</div>
+        <div class="sub">CSP ID surfaces under the name as <code>role · P-204-815-6</code>. Same formatter as the drawer.</div>
+      </div>
+    </div>
+
+    <!-- ─── ID LOGIN SCREEN (HTML mockup, spec) ─── -->
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">5.3 · SPEC MOCKUP</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <div class="htmlscreen">
+            <div class="statusbar"><span>1:55</span><span>● ● ●</span></div>
+            <div style="display:flex;justify-content:center;padding:38px 0 12px">
+              <div style="width:64px;height:64px;background:var(--brand-primary);border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:32px;font-weight:700">W</div>
+            </div>
+            <div style="text-align:center;font-size:18px;font-weight:700;color:var(--text-primary)">Wiom Partner</div>
+            <div class="hint">अपना CSP ID डालें</div>
+            <div class="field success">
+              <span style="color:var(--text-secondary)">👤</span>
+              <div class="pl" style="color:var(--text-primary)">P-204-815-6</div>
+              <span style="color:var(--state-positive);font-size:14px">✓</span>
+            </div>
+            <div class="help">P-204-815-6</div>
+            <div class="hint">पासवर्ड दर्ज करें</div>
+            <div class="field">
+              <span style="color:var(--text-secondary)">🔒</span>
+              <div class="pl">••••••••</div>
+            </div>
+            <div class="cta">लॉगिन करें</div>
+            <div style="position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(--brand-primary);font-size:13px;font-weight:600">OTP से लॉगिन करें</div>
+          </div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Login by ID (input)</div>
+        <div class="sub">As soon as 7 chars are typed, Verhoeff runs locally. Bad checksum shows red error, valid format shows green echo of <code>P-XXX-XXX-D</code>.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <h3>Where the formatter is called (one line per surface)</h3>
+  <div class="panel">
+    <ul>
+      <li><code>WiomDrawer.kt:99</code> — <code>"${WiomIdFormatter.format(cspId)} · ${WiomLabels.tryResolve(roleLabel)}"</code></li>
+      <li><code>SettingsHomeScreen.kt:236</code> — <code>"$role · ${WiomIdFormatter.format(cspId)}"</code></li>
+      <li><code>IdLoginScreen.kt</code> — <code>WiomIdValidator.validate(userId.trim(), WiomIdType.CSP)</code> gates the Submit button + drives the inline error.</li>
+      <li><code>WiomLogFormatter.kt:51</code> — TODO(identifier-v2): logging cannot depend on common without a module-cycle; will be addressed in a follow-up.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">A6</span>What the backend needs to do (CSP)</h2>
+  <p class="h2sub">Frontend is shipping the format + validator + formatter. Backend owns issuance.</p>
+
+  <table class="surfaces">
+    <thead><tr><th>Ref</th><th>What backend must do</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>BE-1</td>
+        <td>Pick a Feistel cipher OR modular multiplicative inverse over the range <code>0 – 899,999</code>. Hold the key in secrets manager.</td>
+        <td>Defines the scramble. Once chosen, it’s permanent — changing it would re-issue every CSP’s ID.</td>
+      </tr>
+      <tr>
+        <td>BE-2</td>
+        <td>Compute Verhoeff check digit on the 6-digit body, append, store the canonical 7-char string (e.g. <code>P2048156</code>) on the CSP record as a new column, indexed.</td>
+        <td>Indexed lookup is the read path. The string is what the app sends back.</td>
+      </tr>
+      <tr>
+        <td>BE-3</td>
+        <td>Surface the display ID as a distinct field in every API response that carries a CSP (auth/me, team, install assignment, etc.).</td>
+        <td>App formatter renders whatever string the backend provides. If absent, app falls through to whatever legacy value is there.</td>
+      </tr>
+      <tr>
+        <td>BE-4</td>
+        <td>Backfill every existing CSP with their permanent <code>P-…</code> ID in one migration.</td>
+        <td>Portability rule: same ID forever, starting from day-1 of the new format.</td>
+      </tr>
+      <tr>
+        <td>BE-5</td>
+        <td>On exit + rejoin, the CSP must receive the same prior <code>P-…</code> ID.</td>
+        <td>Aadhaar-style permanence. Backend should never re-issue a <code>P-…</code> ID to a different person.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ════════════════════════════ PART B — CUSTOMER IDENTITY ══════════════ -->
+<section id="part-b" style="background:var(--brand-secondary);color:#fff;border-bottom:none">
+  <div class="eyebrow" style="color:#fff;opacity:0.7;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:8px">Part B</div>
+  <h2 style="color:#fff;font-size:30px">Customer Identity · <code style="background:transparent;color:#fff;font-family:'SF Mono',Consolas,monospace;font-size:26px">C-XXXX-XXXX-D</code></h2>
+  <p style="color:rgba(255,255,255,0.85);font-size:15px;max-width:760px;margin-top:6px">The customer's permanent identifier. Primarily support-facing — CSPs, support agents, and wallet reconciliation look up customers by this ID. Permanent across exit + rejoin; the customer's identity anchor.</p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">B1</span>The locked format</h2>
+  <p class="h2sub">One letter prefix, eight digits, one Verhoeff check digit. 4+4 grouping mirrors a 10-digit mobile number.</p>
+
+  <div class="id-explainer">
+    <div class="id">
+      <span class="prefix">C</span><span class="sep">-</span><span class="body">1048</span><span class="sep">-</span><span class="body">2715</span><span class="sep">-</span><span class="check">3</span>
+    </div>
+    <div class="id-legend">
+      <span><i style="background:var(--brand-primary)"></i> Type prefix · <code>C</code> = Customer</span>
+      <span><i style="background:var(--text-primary)"></i> Body · 8 digits, scrambled</span>
+      <span><i style="background:var(--state-positive)"></i> Verhoeff check digit</span>
+    </div>
+  </div>
+
+  <div class="decision-grid">
+    <div class="decision">
+      <div class="k">Prefix</div>
+      <div class="v">C</div>
+      <div class="why">Single uppercase letter. Reads "C" on voice. Reserved for Customers only.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Body length</div>
+      <div class="v">8 digits</div>
+      <div class="why">9 × 10⁷ slots after excluding leading zero. ~90 million customers — comfortably above projected scale for the next decade.</div>
+    </div>
+    <div class="decision">
+      <div class="k">First digit</div>
+      <div class="v">1 – 9</div>
+      <div class="why">Leading zero forbidden, same as CSP. Removes the worst dictation/handwriting case.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Grouping</div>
+      <div class="v">4 + 4</div>
+      <div class="why">Mirrors the rhythm of a 10-digit mobile number Indians dictate fluently. <code>C-1048-2715-3</code> reads with the same cadence as <code>98765 43210</code>.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Check digit</div>
+      <div class="v">Verhoeff</div>
+      <div class="why">Same algorithm as CSP (see Part A§4 for the deep dive). Catches all single-digit errors and all adjacent transpositions.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Portability</div>
+      <div class="v">Forever</div>
+      <div class="why">Wallet, billing, complaint, NPS all join on Customer ID. Churn + rejoin restores the same ID. Backend must never reissue.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">B2</span>Why 8 digits, not 7 or 9</h2>
+  <p class="h2sub">Customer is the hardest migration class — over-provision once now.</p>
+
+  <table class="surfaces">
+    <thead><tr><th>Length</th><th>Capacity (no leading zero)</th><th>Voice pulses</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>6 digits</td><td>~900,000</td><td>7</td><td>Far too small — Wiom already past this.</td></tr>
+      <tr><td>7 digits</td><td>~9 million</td><td>8</td><td>Workable today, but Wiom customer base grows ~100× faster than CSP base. The migration cliff arrives soon.</td></tr>
+      <tr style="background:var(--brand-primary-subtle)"><td><strong>8 digits</strong></td><td><strong>~90 million</strong></td><td><strong>9</strong></td><td><strong>Comfortable headroom for the next decade. Same dictation cadence as a 10-digit phone number.</strong></td></tr>
+      <tr><td>9 digits</td><td>~900 million</td><td>10</td><td>Doctrine's stated 10⁹ target — but adds a syllable to every voice dictation forever, unnecessary at current scale.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>Why customer over-provisions where CSP didn't:</strong> the cost of expanding the customer-ID length later is much higher than for CSPs. Every welcome-kit sticker, every QR on a router, every printed receipt becomes the wrong length. Customers are crores, CSPs are thousands — Customer is the harder migration class. CSP can grow at 6 → 7 digits cheaply; Customer expansion is expensive enough that one-time over-provisioning at 8 digits is the cheaper bet.
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">B3</span>Generation — same Feistel scramble pattern as CSP</h2>
+  <p class="h2sub">Different secret key. Otherwise identical strategy.</p>
+
+  <div class="flow">
+    <div class="step">
+      <div class="num">1</div>
+      <div class="label">Internal customer_pk</div>
+      <div class="val">5001</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">2</div>
+      <div class="label">Feistel / MMI<br/>(customer key)</div>
+      <div class="val">00482715</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">3</div>
+      <div class="label">+ 10,000,000<br/>(first digit ≥ 1)</div>
+      <div class="val">10482715</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">4</div>
+      <div class="label">Append Verhoeff</div>
+      <div class="val">104827153</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">5</div>
+      <div class="label">Format for display</div>
+      <div class="val">C-1048-2715-3</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Use a different secret from the CSP scramble.</strong> If the same secret were reused, an attacker who somehow recovered one mapping could derive the other. Distinct keys per type means cross-correlation between <code>P-…</code> and <code>C-…</code> IDs is impossible — even though they share the same algorithm family.
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">B4</span>Customer ID vs Service / Restore Ticket — different lifetimes</h2>
+  <p class="h2sub">Identity (permanent) vs incident (transient).</p>
+
+  <div class="compare">
+    <div class="card">
+      <h4>Customer ID · <code>C-…</code></h4>
+      <div class="why"><strong>Who:</strong> Anjali Sharma, the person.<br>
+      <strong>Lifetime:</strong> Forever — across exit, rejoin, upgrade, downgrade, plan switch.<br>
+      <strong>Count per customer:</strong> Exactly one, for life.<br>
+      <strong>Surfaces:</strong> Wallet ledger, complaint history, NPS, CRM, recharge candidate lookup, billing reconciliation.</div>
+    </div>
+    <div class="card">
+      <h4>Service / Restore Ticket · <code>T-…</code></h4>
+      <div class="why"><strong>What:</strong> One incident — Anjali's internet broke and a CSP is restoring it.<br>
+      <strong>Lifetime:</strong> Days to weeks — opens, gets worked, closes.<br>
+      <strong>Count per customer:</strong> Many over time (several per year is normal).<br>
+      <strong>Surfaces:</strong> Feed task card, drilldown topbar, banner sheets. See Part G.</div>
+    </div>
+  </div>
+
+  <p>Joins follow the lifetimes: reconciliation joins on Customer (the permanent identity); incident workflows join on Ticket (the bounded lifecycle). A customer who returns after 6 months keeps the same <code>C-…</code> ID; any new restore incident opens a fresh <code>T-…</code>.</p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">B5</span>Where Customer ID appears on the UI</h2>
+  <p class="h2sub">Primary surface: recharge candidate cards. New surfaces being added as Customer-ID-bearing flows grow.</p>
+
+  <table class="surfaces">
+    <thead><tr><th>#</th><th>Surface</th><th>Source file</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>B5.1</td><td>Recharge candidate card subtitle</td><td><code>feature/recharge/.../ui/components/RechargeComponents.kt</code></td><td><span style="color:var(--state-positive);font-weight:600">Wired this branch</span></td></tr>
+      <tr><td>B5.2</td><td>Wallet ledger row (customer-linked)</td><td><code>feature/wallet/.../ui/components/WalletComponents.kt</code></td><td>Pending (no UI today)</td></tr>
+      <tr><td>B5.3</td><td>Restore drilldown header</td><td><code>feature/home/.../drilldowns/restore/RestoreDrilldownContent.kt</code></td><td>Pending (no UI today)</td></tr>
+      <tr><td>B5.4</td><td>Support / complaint thread header</td><td><code>feature/support/</code></td><td>Not yet built</td></tr>
+    </tbody>
+  </table>
+
+  <div class="preview-rail">
+
+    <!-- ─── Recharge candidate card (HTML mockup, pixel-spec) ─── -->
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">B5.1 · SPEC MOCKUP · CODE-VERIFIED</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <div class="htmlscreen">
+            <div class="statusbar"><span>2:30</span><span>● ● ●</span></div>
+            <div class="topbar"><span class="back">←</span><span>रिचार्ज</span></div>
+            <div style="padding:14px 16px 4px;font-size:13px;color:var(--text-secondary)">4 ग्राहक रिचार्ज के लिए तैयार</div>
+
+            <!-- Card 1 with new C- ID -->
+            <div style="margin:10px 12px;background:var(--bg-surface);border:1px solid var(--state-positive);border-radius:16px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,0.04)">
+              <div style="display:flex;align-items:flex-start;gap:14px">
+                <div style="flex:1">
+                  <div style="font-size:17px;font-weight:700;color:var(--text-primary)">Rajesh Kumar</div>
+                  <div style="font-size:12px;color:var(--text-secondary);font-family:'SF Mono',Consolas,monospace;margin-top:3px">C-1048-2715-3</div>
+                  <div style="display:flex;gap:14px;margin-top:14px">
+                    <div>
+                      <div style="font-size:10px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.06em">📞 फ़ोन</div>
+                      <div style="font-size:13px;color:var(--text-primary);font-weight:500;margin-top:2px">98XXX X3210</div>
+                    </div>
+                    <div>
+                      <div style="font-size:10px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.06em">📡 डिवाइस</div>
+                      <div style="font-size:13px;color:var(--text-primary);font-weight:500;margin-top:2px">WM-D-78901</div>
+                    </div>
+                  </div>
+                </div>
+                <div style="width:24px;height:24px;border-radius:50%;background:var(--state-positive);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">✓</div>
+              </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div style="margin:10px 12px;background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:16px;padding:18px">
+              <div style="display:flex;align-items:flex-start;gap:14px">
+                <div style="flex:1">
+                  <div style="font-size:17px;font-weight:700;color:var(--text-primary)">Sunil Sharma</div>
+                  <div style="font-size:12px;color:var(--text-secondary);font-family:'SF Mono',Consolas,monospace;margin-top:3px">C-2059-3826-9</div>
+                </div>
+                <div style="width:24px;height:24px;border-radius:50%;border:2px solid var(--stroke-primary)"></div>
+              </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div style="margin:10px 12px;background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:16px;padding:18px">
+              <div style="display:flex;align-items:flex-start;gap:14px">
+                <div style="flex:1">
+                  <div style="font-size:17px;font-weight:700;color:var(--text-primary)">Priya Verma</div>
+                  <div style="font-size:12px;color:var(--text-secondary);font-family:'SF Mono',Consolas,monospace;margin-top:3px">C-3061-4937-5</div>
+                </div>
+                <div style="width:24px;height:24px;border-radius:50%;border:2px solid var(--stroke-primary)"></div>
+              </div>
+            </div>
+
+            <!-- Card 4 -->
+            <div style="margin:10px 12px;background:var(--bg-surface);border:1px solid var(--stroke-primary);border-radius:16px;padding:18px">
+              <div style="display:flex;align-items:flex-start;gap:14px">
+                <div style="flex:1">
+                  <div style="font-size:17px;font-weight:700;color:var(--text-primary)">Amit Yadav</div>
+                  <div style="font-size:12px;color:var(--text-secondary);font-family:'SF Mono',Consolas,monospace;margin-top:3px">C-4172-5048-2</div>
+                </div>
+                <div style="width:24px;height:24px;border-radius:50%;border:2px solid var(--stroke-primary)"></div>
+              </div>
+            </div>
+
+            <div style="position:absolute;bottom:14px;left:16px;right:16px;background:var(--brand-primary);color:#fff;border-radius:24px;padding:14px;text-align:center;font-weight:600">1 ग्राहक का रिचार्ज करें</div>
+          </div>
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Recharge candidate card</div>
+        <div class="sub">CSP picks customers to recharge in bulk. Customer ID surfaces directly under the name in monospace small-caption, so the CSP can read it out to support if the recharge fails.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <h3>Where the formatter is called</h3>
+  <div class="panel">
+    <ul>
+      <li><code>RechargeComponents.kt</code> — <code>WiomIdFormatter.format(customer.customerDisplayId)</code> rendered as a small caption under the customer name, only when the field is non-blank (graceful degrade if backend hasn't started emitting it).</li>
+      <li>Domain model: <code>core/model/.../recharge/RechargeModels.kt</code> gains a new optional <code>customerDisplayId: String?</code> field; existing <code>customerId: Long</code> stays.</li>
+      <li>API DTO: <code>RechargeApiService.kt</code> gains a new optional <code>@SerialName("customerDisplayId")</code> field; field is nullable so backend rollout can be independent.</li>
+    </ul>
+  </div>
+
+  <div class="callout">
+    <strong>Live capture status:</strong> the recharge candidate flow is reachable through the home feed's batch CTA, the connections drilldown's recharge nudge, or a CT push. None of those entry points carry data in the current mock fixtures (groups empty, batch empty). The mockup above mirrors the <code>RechargeCardItem</code> code path exactly; capturing live needs a separate fixture pass on <code>connections.json</code> + <code>batch.json</code>, which is out of Section 2 scope.
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">B6</span>What the backend needs to do (Customer)</h2>
+  <p class="h2sub">Same shape as Part A6, customer-specific.</p>
+
+  <table class="surfaces">
+    <thead><tr><th>Ref</th><th>What backend must do</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>BE-C1</td>
+        <td>Pick a Feistel cipher or MMI over the range <code>0 – 89,999,999</code>. Hold the key in secrets manager. <strong>Must be a different key from the CSP scramble.</strong></td>
+        <td>Defines the customer-ID scramble. Distinct from CSP key so cross-correlation between <code>P-</code> and <code>C-</code> IDs is impossible.</td>
+      </tr>
+      <tr>
+        <td>BE-C2</td>
+        <td>Compute Verhoeff check digit on the 8-digit body, append, store canonical 9-char string (e.g. <code>C104827153</code>) on the Customer record as a new indexed column.</td>
+        <td>Indexed lookup is the read path. The string is what the app receives and round-trips.</td>
+      </tr>
+      <tr>
+        <td>BE-C3</td>
+        <td>Surface the display ID as a new optional field <code>customerDisplayId</code> on every API response that carries a customer reference (recharge candidates, wallet ledger entries, complaint threads, etc.). Field is nullable in the contract; app degrades gracefully when absent.</td>
+        <td>Allows phased rollout — endpoints can opt in one at a time without breaking the app.</td>
+      </tr>
+      <tr>
+        <td>BE-C4</td>
+        <td>Backfill every existing customer with their permanent <code>C-…</code> ID in one migration.</td>
+        <td>Portability rule: same ID forever, starting from day-1 of the new format.</td>
+      </tr>
+      <tr>
+        <td>BE-C5</td>
+        <td>On exit + rejoin, the customer must receive the same prior <code>C-…</code> ID.</td>
+        <td>Aadhaar-style permanence. Wallet/billing/complaint joins depend on this.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">B7</span>Test vectors for backend implementers (Customer)</h2>
+  <p class="h2sub">Verhoeff-valid canonical strings. Guarded in <code>PrintValidExamples.compute mock customer ids for fixtures</code>.</p>
+
+  <pre class="code"><span class="comment">// Customer IDs — 8-digit body + Verhoeff check</span>
+<span class="str">"C104827153"</span>   <span class="comment">// body 10482715, check 3  → display "C-1048-2715-3"</span>
+<span class="str">"C205938269"</span>   <span class="comment">// body 20593826, check 9  → display "C-2059-3826-9"</span>
+<span class="str">"C306149375"</span>   <span class="comment">// body 30614937, check 5  → display "C-3061-4937-5"</span>
+<span class="str">"C417250482"</span>   <span class="comment">// body 41725048, check 2  → display "C-4172-5048-2"</span>
+
+<span class="comment">// Counter-examples — every one of these MUST be rejected</span>
+<span class="str">"C104827154"</span>   <span class="comment">// wrong check digit</span>
+<span class="str">"C104827253"</span>   <span class="comment">// one digit substituted (715→725)</span>
+<span class="str">"C148027153"</span>   <span class="comment">// transposition (048→480)</span>
+<span class="str">"C004827153"</span>   <span class="comment">// leading zero forbidden</span>
+<span class="str">"C10482715"</span>    <span class="comment">// missing check digit</span></pre>
+
+  <p>These mock customer IDs are already live in <code>app/src/mock/assets/mocks/recharge/candidates.json</code> and will render in the recharge candidate UI once that flow has wired upstream fixtures.</p>
+</section>
+
+<!-- ════════════════════════════ PART D — CONNECTION ═════════════════════ -->
+<section id="part-d" style="background:var(--brand-secondary);color:#fff;border-bottom:none">
+  <div class="eyebrow" style="color:#fff;opacity:0.7;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:8px">Part D</div>
+  <h2 style="color:#fff;font-size:30px">Connection · <code style="background:transparent;color:#fff;font-family:'SF Mono',Consolas,monospace;font-size:26px">L-XXXX-XXXX-D</code></h2>
+  <p style="color:rgba(255,255,255,0.85);font-size:15px;max-width:760px;margin-top:6px">The physical link between a Wiom Netbox and a customer's home. CSP-facing governance unit. <strong>Distinct from the ISP vendor's device serial</strong> (e.g. <code style="background:transparent;color:#fff">GX5181</code>) — both are shown in the app but never conflated.</p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">D1</span>The locked format</h2>
+  <p class="h2sub">Same 8+1 shape as Customer — two crore-scale IDs dictate with one rhythm.</p>
+
+  <div class="id-explainer">
+    <div class="id">
+      <span class="prefix">L</span><span class="sep">-</span><span class="body">4827</span><span class="sep">-</span><span class="body">1952</span><span class="sep">-</span><span class="check">0</span>
+    </div>
+    <div class="id-legend">
+      <span><i style="background:var(--brand-primary)"></i> Type prefix · <code>L</code> = Link / Line</span>
+      <span><i style="background:var(--text-primary)"></i> Body · 8 digits, scrambled</span>
+      <span><i style="background:var(--state-positive)"></i> Verhoeff check digit</span>
+    </div>
+  </div>
+
+  <div class="decision-grid">
+    <div class="decision">
+      <div class="k">Prefix</div>
+      <div class="v">L</div>
+      <div class="why">Single uppercase letter, reads "L" (Link/Line). CSP-facing.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Body length</div>
+      <div class="v">8 digits</div>
+      <div class="why">Same as Customer. 9×10⁷ slots. Connection count grows faster than Customer count (every Netbox swap and physical move creates a new one), but 90M slots covers the next decade comfortably.</div>
+    </div>
+    <div class="decision">
+      <div class="k">First digit</div>
+      <div class="v">1 – 9</div>
+      <div class="why">Leading zero forbidden, same rule.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Grouping</div>
+      <div class="v">4 + 4</div>
+      <div class="why">Matches Customer. Consistent dictation rhythm across crore-scale entity IDs.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Check digit</div>
+      <div class="v">Verhoeff</div>
+      <div class="why">Same algorithm — see Part A§4.</div>
+    </div>
+    <div class="decision" style="border-left:3px solid var(--brand-primary)">
+      <div class="k">Portability</div>
+      <div class="v">Bounded</div>
+      <div class="why">Rotates whenever the <strong>physical setup</strong> changes — Netbox swap, address move, exit+rejoin. Customer ID stays the same across all of these; Connection ID rotates.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">D2</span>Customer vs Connection, side by side</h2>
+  <p class="h2sub">Same length, different lifecycles.</p>
+
+  <table class="surfaces">
+    <thead><tr><th>Event</th><th>Customer (<code>C-</code>)</th><th>Connection (<code>L-</code>)</th></tr></thead>
+    <tbody>
+      <tr><td>Plan upgrade (50→100 Mbps)</td><td><span style="color:var(--state-positive)">Same</span></td><td><span style="color:var(--state-positive)">Same</span></td></tr>
+      <tr><td>Pause + resume</td><td><span style="color:var(--state-positive)">Same</span></td><td><span style="color:var(--state-positive)">Same</span></td></tr>
+      <tr><td>Netbox swap (broken/repair)</td><td><span style="color:var(--state-positive)">Same</span></td><td><span style="color:var(--brand-primary);font-weight:700">NEW</span></td></tr>
+      <tr><td>Customer moves to new home</td><td><span style="color:var(--state-positive)">Same</span></td><td><span style="color:var(--brand-primary);font-weight:700">NEW</span></td></tr>
+      <tr><td>Upstream ISP change (Wiom-side)</td><td><span style="color:var(--state-positive)">Same</span></td><td><span style="color:var(--state-positive)">Same</span></td></tr>
+      <tr><td>Final exit</td><td><span style="color:var(--state-positive)">Same (dormant)</span></td><td>TERMINATED</td></tr>
+      <tr><td>Rejoin after exit</td><td><span style="color:var(--state-positive)">Same</span></td><td><span style="color:var(--brand-primary);font-weight:700">NEW</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>The governing principle:</strong> a Connection rotates whenever the <em>physical setup</em> changes — different Netbox, different walls, different wiring. A Customer never rotates. Two layers of "sameness" stacked.
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">D3</span>Connection ID vs ISP vendor serial — never conflate</h2>
+  <p class="h2sub">Both appear on the same Restore drilldown screen. They are not the same thing.</p>
+
+  <div class="compare">
+    <div class="card yes">
+      <h4>Wiom Connection ID  ·  <code>L-4827-1952-0</code></h4>
+      <div class="why"><strong>Issued by:</strong> Wiom backend, on every new physical install.<br>
+      <strong>Permanent for:</strong> the lifetime of one physical setup (Netbox + wiring + address).<br>
+      <strong>CSP uses it to:</strong> identify the Wiom-side governance unit. Wallet ledger entries, restore tickets, billing events all join on this.<br>
+      <strong>Where it appears:</strong> top row of the Connection Details section, wallet ledger detail rows, future install receipt.</div>
+    </div>
+    <div class="card no">
+      <h4>ISP vendor serial  ·  <code>GX5181</code></h4>
+      <div class="why"><strong>Issued by:</strong> the upstream ISP / hardware vendor — printed on the router by the manufacturer.<br>
+      <strong>Permanent for:</strong> the lifetime of that physical router. Travels with the box.<br>
+      <strong>CSP uses it to:</strong> open the upstream ISP portal, troubleshoot at the vendor layer.<br>
+      <strong>Where it appears:</strong> "Device ID" row in Connection Details. Keeps its existing label — not renamed.</div>
+    </div>
+  </div>
+
+  <p>Both are visible on the same screen, with the Wiom Connection ID positioned first (above the vendor serial) so the CSP reads the Wiom-side handle before jumping into vendor portals. The labels are deliberately distinct: <strong>"Wiom कनेक्शन ID"</strong> vs <strong>"Device ID"</strong>.</p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">D4</span>Generation — fourth distinct secret key</h2>
+  <p class="h2sub">Same Feistel/MMI pattern. Different key from CSP and Customer keys.</p>
+
+  <div class="flow">
+    <div class="step">
+      <div class="num">1</div>
+      <div class="label">Internal connection_pk</div>
+      <div class="val">12947</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">2</div>
+      <div class="label">Feistel / MMI<br/>(connection key)</div>
+      <div class="val">38271952</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">3</div>
+      <div class="label">+ 10,000,000<br/>(first digit ≥ 1)</div>
+      <div class="val">48271952</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">4</div>
+      <div class="label">Append Verhoeff</div>
+      <div class="val">482719520</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">5</div>
+      <div class="label">Format for display</div>
+      <div class="val">L-4827-1952-0</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Three distinct secret keys in production:</strong> CSP, Customer, Connection. None derivable from another. All three live in secrets manager. Rotation cost is infinite (it would re-issue every ID in that class), so treat as "set once, never rotate."
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">D5</span>Where Connection ID appears on the UI</h2>
+  <p class="h2sub">Restore drilldown shipped live in this branch. Wallet ledger routed through formatter.</p>
+
+  <table class="surfaces">
+    <thead><tr><th>#</th><th>Surface</th><th>Source file</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>D5.1</td><td>Restore drilldown · Connection Details Section (top row)</td><td><code>feature/home/.../drilldowns/restore/ConnectionDetailsSection.kt</code></td><td><span style="color:var(--state-positive);font-weight:600">Wired + LIVE</span></td></tr>
+      <tr><td>D5.2</td><td>Wallet ledger entry detail row</td><td><code>feature/wallet/.../ui/components/WalletComponents.kt</code></td><td><span style="color:var(--state-positive);font-weight:600">Wired (formatter applied)</span></td></tr>
+      <tr><td>D5.3</td><td>Install completion / receipt</td><td><code>feature/installation/</code></td><td>Pending</td></tr>
+      <tr><td>D5.4</td><td>Recharge candidate detail (drilldown)</td><td><code>feature/recharge/</code></td><td>Pending</td></tr>
+    </tbody>
+  </table>
+
+  <div class="preview-rail">
+
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">D5.1 · LIVE FROM APK</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <img src="screens/connection-restore-live.png" alt="Connection Details section with Wiom कनेक्शन ID L-4827-1952-0 above Device ID GX5181" />
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Connection Details Section</div>
+        <div class="sub"><strong>Wiom कनेक्शन ID</strong> sits first (<code>L-4827-1952-0</code>), then the ISP vendor serial as <strong>Device ID</strong> (<code>GX5181</code>). Reading top-down gives the CSP the Wiom-side handle before they open any vendor portal.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <h3>Where the formatter is called</h3>
+  <div class="panel">
+    <ul>
+      <li><code>ConnectionDetailsSection.kt</code> — new conditional row: <code>WiomIdFormatter.format(task.connectionId)</code> labeled <code>connection.label.wiomConnectionId</code>, hidden when null. Existing Device ID row (ISP serial) unchanged below.</li>
+      <li><code>WalletComponents.kt:306</code> — existing <code>DetailRow(label = "...connectionId", value = cid)</code> now wraps <code>cid</code> in <code>WiomIdFormatter.format(...)</code>. Zero behaviour change for malformed legacy IDs (formatter falls through).</li>
+      <li>Mapper: <code>RestoreRepository.toTaskDetail</code> now passes through <code>connectionId = connectionId</code> (was missing). Caching repo's overlay logic already handled it.</li>
+      <li>Label: <code>connection.label.wiomConnectionId</code> = "Wiom कनेक्शन ID" / "Wiom Connection ID" in <code>restore_labels_v1.0_hi_en.json</code>.</li>
+      <li>Mock fixtures: feed JSONs migrated from <code>CONN-7421</code> / <code>CONN-9012</code> → valid Verhoeff-checked <code>L482719520</code> / <code>L105938265</code>.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">D6</span>What the backend needs to do (Connection)</h2>
+
+  <table class="surfaces">
+    <thead><tr><th>Ref</th><th>What backend must do</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>BE-L1</td>
+        <td>Pick a Feistel / MMI over <code>0 – 89,999,999</code>. <strong>Third distinct key</strong> — different from CSP and Customer scrambles.</td>
+        <td>Defines the connection scramble. No cross-correlation with any other identifier type.</td>
+      </tr>
+      <tr>
+        <td>BE-L2</td>
+        <td>Compute Verhoeff check digit, append, store canonical 9-char string (e.g. <code>L482719520</code>) on Connection record as indexed column.</td>
+        <td>Indexed lookup is the read path.</td>
+      </tr>
+      <tr>
+        <td>BE-L3</td>
+        <td>Surface as <code>connection_id</code> field on:<br>· feed payload (already present today, change value shape only)<br>· <code>GET /service-resolution/{id}/detail</code><br>· <code>GET /home/tasks/{id}</code><br>· wallet ledger entries that reference a connection</td>
+        <td>Frontend already wired everywhere; backend just changes the string value shape.</td>
+      </tr>
+      <tr>
+        <td>BE-L4</td>
+        <td>Implement the lifecycle rules from D2: same Connection across plan upgrade / pause / ISP change; new Connection on Netbox swap / address move / exit-rejoin.</td>
+        <td>Connection ID is the join key for hardware diagnostics, billing event attribution, and physical-asset tracking. Wrong rotation breaks all three.</td>
+      </tr>
+      <tr>
+        <td>BE-L5</td>
+        <td>Keep ISP vendor serial in a separate field (<code>device_id</code>). Do NOT overload Connection ID onto the same field.</td>
+        <td>The two are semantically different (Wiom-issued vs vendor-printed) and have different lifecycles (Wiom rotates on physical setup; vendor serial travels with the box across CSPs).</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">D7</span>Test vectors for backend implementers (Connection)</h2>
+  <p class="h2sub">Verhoeff-valid canonical strings. Guarded in <code>PrintValidExamples.compute mock connection ids</code>.</p>
+
+  <pre class="code"><span class="comment">// Connection IDs — 8-digit body + Verhoeff check</span>
+<span class="str">"L482719520"</span>   <span class="comment">// body 48271952, check 0  → display "L-4827-1952-0"</span>
+<span class="str">"L105938265"</span>   <span class="comment">// body 10593826, check 5  → display "L-1059-3826-5"</span>
+<span class="str">"L627490310"</span>   <span class="comment">// body 62749031, check 0  → display "L-6274-9031-0"</span>
+<span class="str">"L850362142"</span>   <span class="comment">// body 85036214, check 2  → display "L-8503-6214-2"</span>
+
+<span class="comment">// Counter-examples — every one of these MUST be rejected</span>
+<span class="str">"L482719521"</span>   <span class="comment">// wrong check digit</span>
+<span class="str">"L482719420"</span>   <span class="comment">// one digit substituted</span>
+<span class="str">"L487219520"</span>   <span class="comment">// transposition (271 → 721)</span>
+<span class="str">"L048271952"</span>   <span class="comment">// leading zero forbidden</span>
+<span class="str">"L48271952"</span>    <span class="comment">// missing check digit</span></pre>
+</section>
+
+<!-- ════════════════════════════ PART F — INSTALL TICKET ═════════════════ -->
+<section id="part-f" style="background:var(--brand-secondary);color:#fff;border-bottom:none">
+  <div class="eyebrow" style="color:#fff;opacity:0.7;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:8px">Part F  ·  workflow class</div>
+  <h2 style="color:#fff;font-size:30px">Install Ticket · <code style="background:transparent;color:#fff;font-family:'SF Mono',Consolas,monospace;font-size:26px">I-YY-XXX-XXX-D</code></h2>
+  <p style="color:rgba(255,255,255,0.85);font-size:15px;max-width:760px;margin-top:6px">The first <strong>WORKFLOW-class</strong> identifier — year-segmented, short-lived, dictated on every support call. Format deliberately diverges from the 8-digit entity / relationship IDs (CSP, Customer, Service, Connection) because workflow tickets have different operational properties.</p>
+  <p style="color:rgba(255,255,255,0.65);font-size:13px;margin-top:8px"><em>Part E (Netbox) skipped for now — will be added later.</em></p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">F1</span>The locked format</h2>
+  <p class="h2sub">Year segment, 6-digit body, Verhoeff check.</p>
+
+  <div class="id-explainer">
+    <div class="id">
+      <span class="prefix">I</span><span class="sep">-</span><span style="color:var(--text-secondary)">26</span><span class="sep">-</span><span class="body">304</span><span class="sep">-</span><span class="body">715</span><span class="sep">-</span><span class="check">7</span>
+    </div>
+    <div class="id-legend">
+      <span><i style="background:var(--brand-primary)"></i> Type prefix · <code>I</code> = Install</span>
+      <span><i style="background:var(--text-secondary)"></i> Year segment · 2 digits</span>
+      <span><i style="background:var(--text-primary)"></i> Body · 6 digits, scrambled per year</span>
+      <span><i style="background:var(--state-positive)"></i> Verhoeff check (covers YY+body)</span>
+    </div>
+  </div>
+
+  <div class="decision-grid">
+    <div class="decision">
+      <div class="k">Prefix</div>
+      <div class="v">I</div>
+      <div class="why">Single uppercase letter, reads "I" (Install). Distinct visual cue on the feed icon strip.</div>
+    </div>
+    <div class="decision" style="border-left:3px solid var(--brand-primary)">
+      <div class="k">Year segment</div>
+      <div class="v">YY</div>
+      <div class="why">2 digits, calendar year of ticket creation (<code>26</code> for 2026). CSP sees ticket age at a glance. Backend gets natural sharding for archival.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Body length</div>
+      <div class="v">6 digits</div>
+      <div class="why">~900,000 tickets per year. Wiom's current volume ~50k/year = 5% utilisation; ~10-year headroom. Body capacity resets every January 1.</div>
+    </div>
+    <div class="decision">
+      <div class="k">First digit of body</div>
+      <div class="v">1 – 9</div>
+      <div class="why">Leading zero forbidden. Same rule as entity IDs.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Grouping</div>
+      <div class="v">3 + 3</div>
+      <div class="why">4 hyphen-groups after prefix. Matches Aadhaar segment cadence — Indians read this fluently.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Check digit scope</div>
+      <div class="v">YY + body</div>
+      <div class="why">Verhoeff computed on the concatenation. A typo in the year segment fails the check locally — same protection as a body typo.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">F2</span>Why workflow tickets are shorter than entity IDs</h2>
+  <p class="h2sub">Operational properties are different. Format follows function.</p>
+
+  <table class="surfaces">
+    <thead><tr><th>Property</th><th>Entity IDs (C, S, L)</th><th>Workflow tickets (I, T, H, R, G, E, K)</th></tr></thead>
+    <tbody>
+      <tr><td>Lifetime</td><td>Years to forever</td><td>Days to weeks</td></tr>
+      <tr><td>Growth pressure on body</td><td>Cumulative — never resets</td><td>Resets every January 1 (year segment partitions)</td></tr>
+      <tr><td>Voice-dictation frequency</td><td>Periodic (support escalation)</td><td>Constant (every support call references a ticket)</td></tr>
+      <tr><td>Length</td><td>8 digits</td><td><strong>6 digits</strong> (3 syllable savings per dictation)</td></tr>
+      <tr><td>Total dictated chars</td><td>9 (8 body + 1 check)</td><td>9 (2 year + 6 body + 1 check)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>The trade:</strong> workflow tickets give up a single body group (3 digits) in exchange for the year segment. Total dictation length is the same (~9 digits + 1 letter). The CSP gains immediate visual partitioning of which year a ticket belongs to, and backend gets natural archival sharding.
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">F3</span>Per-year generation — fifth distinct secret key</h2>
+  <p class="h2sub">Backend maintains a counter per workflow type per year. Resets every January 1.</p>
+
+  <div class="flow">
+    <div class="step">
+      <div class="num">1</div>
+      <div class="label">Per-year PK<br/>(install_pk_2026)</div>
+      <div class="val">14721</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">2</div>
+      <div class="label">Feistel / MMI<br/>(install key)</div>
+      <div class="val">204715</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">3</div>
+      <div class="label">+ 100,000<br/>(first digit ≥ 1)</div>
+      <div class="val">304715</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">4</div>
+      <div class="label">Verhoeff on<br/>YY + body</div>
+      <div class="val">26304715<br/>check=7</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="step">
+      <div class="num">5</div>
+      <div class="label">Format for display</div>
+      <div class="val">I-26-304-715-7</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Fifth distinct secret key in production.</strong> Install workflow gets its own scramble key. Service Ticket (T), Helpdesk (H), Recovery (R), Recharge (G), Exit (E), Pickup (K) will each get their own keys when those parts are locked — seven workflow keys + four entity/relationship keys = eleven total in the secrets vault. None is derivable from another.
+  </div>
+
+  <h3>Why per-year reset matters</h3>
+  <p>The internal PK doesn't accumulate across years. Each calendar year starts fresh at <code>install_pk_2026 = 1</code>, scramble runs against that. Body capacity for year 2026 is 900,000; body capacity for year 2027 is another 900,000. Backend never has to worry about body exhaustion as long as one year's volume stays under 500k tickets.</p>
+
+  <p>This also means the same body <code>304715</code> can legitimately appear in two different years (<code>I-25-304-715-?</code> and <code>I-26-304-715-?</code>) — they're <strong>different tickets</strong>. The year segment isn't decorative; it's part of the identity. The Verhoeff check covering <code>YY+body</code> guarantees they have different check digits, so the full IDs never collide.</p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">F4</span>Short-form rule — for tight UI slots</h2>
+  <p class="h2sub">Banner subtitles, feed card chips, drilldown headers: not enough room for the full ID.</p>
+
+  <p>The rule: <strong>short form = last 4 digits the user reads</strong> (body suffix + check digit). To a non-technical CSP, the check digit is just another digit on screen — they don't separate it visually from the body. The eye lands on the rightmost 4 digits.</p>
+
+  <div class="callout">
+    <strong>Why include the check digit in the short form:</strong> when a CSP sees <code>I-26-104-970-3</code> in a briefing and then scans a feed list for "that same ticket", they look for <strong>9703</strong>. They don't think "find me 970 then verify with 3" — that's the algorithm's view, not the user's. The short form should match what the eye recognises.
+  </div>
+
+  <div class="ev-grid">
+    <div class="head">Full ID</div>
+    <div class="head">Short form</div>
+    <div class="head">Surface using it</div>
+
+    <div><code>I-26-304-715-7</code></div>
+    <div><strong>7157</strong></div>
+    <div>Feed card chip · <code>इंस्टॉल · #7157 · Sector 8</code></div>
+
+    <div><code>I-26-104-970-3</code></div>
+    <div><strong>9703</strong></div>
+    <div>Drilldown topbar · <code>इंस्टॉल · #9703</code></div>
+
+    <div><code>I-26-208-441-3</code></div>
+    <div><strong>4413</strong></div>
+    <div>Banner subtitle · <code>इंस्टॉल · #4413 · Sector 14</code></div>
+  </div>
+
+  <p>Implementation: <code>WiomIdFormatter.shortDisplay(raw)</code>. Takes the last 4 digits (body suffix + check) for parseable IDs, falls through to <code>takeLast(4)</code> for legacy strings the parser doesn't recognise.</p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">F5</span>Where Install Ticket ID appears on the UI</h2>
+  <p class="h2sub">Feed cards + drilldowns + banners all wired in this branch.</p>
+
+  <table class="surfaces">
+    <thead><tr><th>#</th><th>Surface</th><th>Source file</th><th>Form</th></tr></thead>
+    <tbody>
+      <tr><td>F5.1</td><td>Home feed task card chip</td><td><code>feature/home/.../ui/feed/TaskCard.kt</code></td><td>Short (<code>#9703</code>)</td></tr>
+      <tr><td>F5.2</td><td>Drilldown topbar title</td><td><code>feature/home/.../ui/TaskDrilldownScreen.kt</code></td><td>Short (<code>इंस्टॉल - #9703</code>)</td></tr>
+      <tr><td>F5.3</td><td>Install drilldown briefing section</td><td><code>feature/home/.../drilldowns/install/InstallDrilldownContent.kt</code></td><td>Full (<code>I-26-104-970-3 · INSTALL</code>)</td></tr>
+      <tr><td>F5.4</td><td>Banner sheet row subtitle</td><td><code>feature/home/.../ui/BannerSheets.kt</code></td><td>Short</td></tr>
+      <tr><td>F5.5</td><td>Push notification overlay</td><td><code>app/.../fpn/FpnOverlayContent.kt</code></td><td>Pending</td></tr>
+      <tr><td>F5.6</td><td>Debug quick-jump list</td><td><code>feature/home/.../ui/debug/HomeDebugScreen.kt</code></td><td>Full (canonical)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="preview-rail">
+
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">F5.1 · LIVE FROM APK</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <img src="screens/install-feed-live.png" alt="Home feed with install card chips #382 #970 #240" />
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Home feed · install cards</div>
+        <div class="sub">Three install cards visible with short-form chips: <code>#3825</code> (from <code>I-26-256-382-5</code>), <code>#9703</code> (from <code>I-26-104-970-3</code>), <code>#2406</code> (from <code>I-26-836-240-6</code>). Compact + scannable in the card grid.</div>
+      </div>
+    </div>
+
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">F5.3 · LIVE FROM APK</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <img src="screens/install-drilldown-live.png" alt="Install drilldown with header इंस्टॉल - #970 and body I-26-104-970-3 · INSTALL" />
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Install drilldown</div>
+        <div class="sub">Header keeps the compact form (<code>इंस्टॉल - #9703</code>). Briefing section shows the full canonical ID (<code>I-26-104-970-3 · INSTALL</code>) so the CSP can read it out for support escalation. <strong>Trailing 4 digits match between header and briefing</strong> — the CSP can visually confirm "same ticket" at a glance.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <h3>Where the formatter is called</h3>
+  <div class="panel">
+    <ul>
+      <li><code>TaskCard.kt:120</code> — feed chip: <code>WiomIdFormatter.shortDisplay(card.authorityEntityId)</code>.</li>
+      <li><code>TaskDrilldownScreen.kt:143</code> — drilldown topbar: <code>shortDisplay()</code> for all task families (Netbox-pickup keeps the device ID).</li>
+      <li><code>InstallDrilldownContent.kt:195</code> — briefing: <code>format()</code> for the full canonical render.</li>
+      <li><code>BannerSheets.kt:171</code> — banner subtitle: <code>shortDisplay()</code>, replaces the old <code>takeLast(4)</code>.</li>
+      <li><code>HomeDebugScreen.kt:313-325</code> — 13 quick-jump buttons, each carrying a Verhoeff-valid <code>I26…</code> canonical.</li>
+      <li><code>HomeViewModel.kt:1958</code> — FPN overlay fallback now <code>I263047157</code> instead of <code>INS-1041</code>.</li>
+      <li><code>MockEndpoints.kt:111</code> — route regex extended: <code>^/home/tasks/(INS-\d+|I\d+)$</code> accepts both legacy and new during cutover.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">F6</span>What the backend needs to do (Install)</h2>
+
+  <table class="surfaces">
+    <thead><tr><th>Ref</th><th>What backend must do</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>BE-I1</td>
+        <td>Pick a per-year Feistel / MMI over <code>0 – 899,999</code>. <strong>Fourth distinct key</strong> — different from CSP, Customer, Connection scrambles.</td>
+        <td>Defines the Install workflow scramble. No cross-correlation across identifier types.</td>
+      </tr>
+      <tr>
+        <td>BE-I2</td>
+        <td>Maintain <code>install_pk_YYYY</code> counter per calendar year. Reset to 1 every January 1.</td>
+        <td>Lets the body length stay at 6 digits forever — the year segment provides cumulative growth headroom.</td>
+      </tr>
+      <tr>
+        <td>BE-I3</td>
+        <td>Compute Verhoeff check digit on <code>YY + body</code> (8-digit concatenation). Append. Store canonical 10-char string (e.g. <code>I263047157</code>) on Install ticket record as indexed column.</td>
+        <td>Check digit covers the year segment too — a typo in the year fails validation locally.</td>
+      </tr>
+      <tr>
+        <td>BE-I4</td>
+        <td>Surface as the existing <code>authority_entity_id</code> / <code>execution_candidate_id</code> field shape — just change the value form. The app already reads from these fields.</td>
+        <td>No new fields needed. Backend changes value shape, app's formatter handles rendering.</td>
+      </tr>
+      <tr>
+        <td>BE-I5</td>
+        <td>Plan the cutover window: backend can emit either shape during the transition. App's route regex already accepts both.</td>
+        <td>Phased rollout without an atomic flag-day. After cutover, app PR removes the legacy alternative.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">F7</span>Test vectors for backend implementers (Install)</h2>
+  <p class="h2sub">Verhoeff-valid canonical strings. Guarded in <code>PrintValidExamples.compute mock install ticket ids</code>.</p>
+
+  <pre class="code"><span class="comment">// Install IDs — year 2026, 6-digit body + Verhoeff(YY+body)</span>
+<span class="str">"I263047157"</span>   <span class="comment">// year 26, body 304715, check 7 → "I-26-304-715-7"</span>
+<span class="str">"I262084413"</span>   <span class="comment">// year 26, body 208441, check 3 → "I-26-208-441-3"</span>
+<span class="str">"I265100634"</span>   <span class="comment">// year 26, body 510063, check 4 → "I-26-510-063-4"</span>
+<span class="str">"I261893271"</span>   <span class="comment">// year 26, body 189327, check 1 → "I-26-189-327-1"</span>
+
+<span class="comment">// Counter-examples — every one of these MUST be rejected</span>
+<span class="str">"I263047158"</span>   <span class="comment">// wrong check digit</span>
+<span class="str">"I273047157"</span>   <span class="comment">// wrong year segment — Verhoeff catches it</span>
+<span class="str">"I263057157"</span>   <span class="comment">// one body digit substituted</span>
+<span class="str">"I260304715"</span>   <span class="comment">// leading zero in body</span>
+<span class="str">"I26304715"</span>    <span class="comment">// missing check digit</span></pre>
+</section>
+
+<!-- ════════════════════════════ PART G — SERVICE / RESTORE TICKET ═══════ -->
+<section id="part-g" style="background:var(--brand-secondary);color:#fff;border-bottom:none">
+  <div class="eyebrow" style="color:#fff;opacity:0.7;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:8px">Part G  ·  workflow class  ·  consolidates Sections 7 + 11</div>
+  <h2 style="color:#fff;font-size:30px">Service / Restore Ticket · <code style="background:transparent;color:#fff;font-family:'SF Mono',Consolas,monospace;font-size:26px">T-YY-XXX-XXX-D</code></h2>
+  <p style="color:rgba(255,255,255,0.85);font-size:15px;max-width:760px;margin-top:6px">The customer-service workflow ticket — opened when a customer's service is broken and a CSP needs to restore it. The codebase historically calls it "Restore"; the doctrine calls it "Customer Service Ticket". <strong>Same workflow, one identifier family.</strong></p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">G1</span>Consolidation — Section 7 ⊕ Section 11 = Part G</h2>
+  <p class="h2sub">The doctrine listed these separately. They describe the same workflow.</p>
+
+  <p>Originally the plan listed two identifier families:</p>
+  <ul>
+    <li><strong>Section 7 · Restore Ticket</strong> — provisional prefix <code>B-</code> (Bring-back)</li>
+    <li><strong>Section 11 · Customer Service Ticket</strong> — doctrine prefix <code>T-</code> (Trouble/Ticket)</li>
+  </ul>
+
+  <p>On inspection of the codebase:</p>
+  <ul>
+    <li>The task family is named <code>"RESTORE"</code> with Hindi label <strong>सर्विस</strong> (Service)</li>
+    <li>The drilldown endpoint is <code>/service-resolution/{id}/detail</code></li>
+    <li>The flow opens whenever a customer reports broken service</li>
+    <li>This <strong>is</strong> the Customer Service Ticket workflow the doctrine §10.3.2 describes</li>
+  </ul>
+
+  <div class="callout">
+    <strong>Decision:</strong> use prefix <code>T-</code> for both. Section 11 is closed — consolidated into Part G. The provisional <code>B-</code> prefix is retired before any backend issued an ID with it.
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">G2</span>The locked format</h2>
+  <p class="h2sub">Same shape as Install Ticket — workflow class, year-segmented, 6-digit body, Verhoeff check.</p>
+
+  <div class="id-explainer">
+    <div class="id">
+      <span class="prefix">T</span><span class="sep">-</span><span style="color:var(--text-secondary)">26</span><span class="sep">-</span><span class="body">491</span><span class="sep">-</span><span class="body">806</span><span class="sep">-</span><span class="check">2</span>
+    </div>
+    <div class="id-legend">
+      <span><i style="background:var(--brand-primary)"></i> Type prefix · <code>T</code> = Trouble / Ticket</span>
+      <span><i style="background:var(--text-secondary)"></i> Year segment · 2 digits</span>
+      <span><i style="background:var(--text-primary)"></i> Body · 6 digits, scrambled per year</span>
+      <span><i style="background:var(--state-positive)"></i> Verhoeff check (covers YY+body)</span>
+    </div>
+  </div>
+
+  <div class="decision-grid">
+    <div class="decision">
+      <div class="k">Prefix</div>
+      <div class="v">T</div>
+      <div class="why">Single uppercase letter, doctrine-specified. Distinct from <code>I</code> (Install) on voice and visual.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Format</div>
+      <div class="v">Same as Install</div>
+      <div class="why">Workflow class — year segment, 6-digit body, 3+3 grouping, Verhoeff on YY+body. Two workflow types should be parallel in shape so CSPs don't re-learn the rhythm.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Generation key</div>
+      <div class="v">Sixth distinct secret</div>
+      <div class="why">Per-year Feistel scramble with its own key — different from Install's key. Even though the format is identical, no cross-correlation between Install and Service tickets.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Volume today</div>
+      <div class="v">~30k/year</div>
+      <div class="why">3% utilisation of the 900k per-year capacity. ~30-year headroom at current scale.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">G3</span>Topbar fix — show the ticket, not the device serial</h2>
+  <p class="h2sub">A small UX correction that Section 7 forced.</p>
+
+  <p>Before this section, the Restore drilldown topbar used <code>task.deviceId ?: authorityEntityId</code> — which meant the topbar title showed the <strong>ISP vendor serial</strong> (e.g. <code>GX5181</code>), not the ticket ID. This was inconsistent with how Install displays its title and confusing for CSPs ("which #5181 is this?" — that's a Wiom-issued or vendor-issued number?).</p>
+
+  <div class="compare">
+    <div class="card no">
+      <h4>Before (Restore)</h4>
+      <div class="why">Topbar: <strong>सर्विस - #5181</strong><br>Where <code>5181</code> came from: vendor serial <code>GX5181</code>, last 4 chars.<br>Risk: CSPs read it as a Wiom ticket ID and misquote it on support calls.</div>
+    </div>
+    <div class="card yes">
+      <h4>After (Restore)</h4>
+      <div class="why">Topbar: <strong>सर्विस - #8062</strong><br>Where <code>8062</code> came from: ticket ID <code>T-26-491-806-2</code>, last 4 digits via <code>shortDisplay()</code>.<br>Consistent with Install. Vendor serial moves back to the Connection Details section where it always belonged.</div>
+    </div>
+  </div>
+
+  <p>One small note for Netbox Pickup: the topbar there still prefers the device ID over the ticket ID, because the CSP is physically dealing with the box and the box label is the meaningful identifier. That intentional carve-out stays.</p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">G4</span>Where Service / Restore Ticket ID appears on the UI</h2>
+
+  <table class="surfaces">
+    <thead><tr><th>#</th><th>Surface</th><th>Source file</th><th>Form</th></tr></thead>
+    <tbody>
+      <tr><td>G4.1</td><td>Home feed task card chip</td><td><code>feature/home/.../ui/feed/TaskCard.kt</code></td><td>Short (<code>#8062</code>)</td></tr>
+      <tr><td>G4.2</td><td>Drilldown topbar title</td><td><code>feature/home/.../ui/TaskDrilldownScreen.kt</code></td><td>Short (<code>सर्विस - #8062</code>)</td></tr>
+      <tr><td>G4.3</td><td>Restore drilldown · body sections</td><td><code>feature/home/.../drilldowns/restore/RestoreDrilldownContent.kt</code></td><td>Ticket ID via topbar; body sections show Connection + customer details</td></tr>
+      <tr><td>G4.4</td><td>Banner sheet row subtitle</td><td><code>feature/home/.../ui/BannerSheets.kt</code></td><td>Short (shared with Install via <code>shortDisplay()</code>)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="preview-rail">
+
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">G4.1 · LIVE FROM APK</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <img src="screens/service-feed-live.png" alt="Home feed with service card सर्विस · #8062 · Sector 8" />
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Home feed · service card</div>
+        <div class="sub">Service ticket displayed alongside install cards: <code>सर्विस · #8062 · Sector 8</code>. Last 4 digits match <code>T-26-491-806-2</code>.</div>
+      </div>
+    </div>
+
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">G4.2 · LIVE FROM APK</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <img src="screens/service-drilldown-live.png" alt="Service drilldown with topbar सर्विस - #8062 and Connection rows" />
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Service / Restore drilldown</div>
+        <div class="sub">Topbar <strong>सर्विस - #8062</strong> matches the ticket ID (not the vendor serial as before). Connection Details below (Wiom ID + vendor serial) stack consistently.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <h3>Where the formatter is called</h3>
+  <div class="panel">
+    <ul>
+      <li><code>TaskCard.kt</code> — shared with Install. Uses <code>WiomIdFormatter.shortDisplay(card.authorityEntityId)</code>.</li>
+      <li><code>TaskDrilldownScreen.kt:148</code> — topbar logic updated: <code>shortDisplay(task.authorityEntityId)</code> for Install and Restore; <code>task.deviceId</code> only for Netbox Pickup.</li>
+      <li><code>BannerSheets.kt</code> — shared with Install.</li>
+      <li>Mock fixtures: feed JSONs migrated <code>RST-2001</code> → <code>T264918062</code>; <code>restore/detail.json</code> id field migrated <code>"2001"</code> → <code>"T264918062"</code>.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">G5</span>What the backend needs to do (Service / Restore)</h2>
+
+  <table class="surfaces">
+    <thead><tr><th>Ref</th><th>What backend must do</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>BE-T1</td>
+        <td>Pick a per-year Feistel / MMI over <code>0 – 899,999</code>. <strong>Fifth distinct key</strong> — different from CSP, Customer, Connection, Install scrambles.</td>
+        <td>Defines the Service-Ticket workflow scramble.</td>
+      </tr>
+      <tr>
+        <td>BE-T2</td>
+        <td>Maintain <code>service_ticket_pk_YYYY</code> counter per calendar year. Reset to 1 every January 1.</td>
+        <td>Year-segmented body capacity, identical to Install.</td>
+      </tr>
+      <tr>
+        <td>BE-T3</td>
+        <td>Compute Verhoeff check on <code>YY + body</code>. Append. Store canonical 10-char string (e.g. <code>T264918062</code>) on Service Ticket record as indexed column.</td>
+        <td>Same check-digit discipline as every other ID.</td>
+      </tr>
+      <tr>
+        <td>BE-T4</td>
+        <td>Surface as the existing <code>id</code> / <code>authority_entity_id</code> field on:<br>· <code>GET /service-resolution/{id}/detail</code><br>· <code>GET /home/tasks/{id}</code><br>· feed payload</td>
+        <td>App already reads from these fields; backend changes the value shape only.</td>
+      </tr>
+      <tr>
+        <td>BE-T5</td>
+        <td>Plan cutover window — backend can emit either legacy (<code>RST-XXXX</code>) or new (<code>T26...</code>) during transition. App's route regex already accepts both via <code>shortDisplay()</code> fall-through.</td>
+        <td>Phased rollout.</td>
+      </tr>
+      <tr>
+        <td>BE-T6</td>
+        <td>Section 11 is closed — no separate "Customer Service Ticket" identifier work. This is the same family.</td>
+        <td>Eliminates duplication.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">G6</span>Test vectors for backend implementers (Service / Restore)</h2>
+  <p class="h2sub">Verhoeff-valid canonical strings. Guarded in <code>PrintValidExamples.compute mock service ticket ids</code>.</p>
+
+  <pre class="code"><span class="comment">// Service / Restore Ticket IDs — year 2026, 6-digit body + Verhoeff(YY+body)</span>
+<span class="str">"T264918062"</span>   <span class="comment">// year 26, body 491806, check 2 → "T-26-491-806-2"</span>
+<span class="str">"T262075318"</span>   <span class="comment">// year 26, body 207531, check 8 → "T-26-207-531-8"</span>
+<span class="str">"T266239489"</span>   <span class="comment">// year 26, body 623948, check 9 → "T-26-623-948-9"</span>
+<span class="str">"T261842057"</span>   <span class="comment">// year 26, body 184205, check 7 → "T-26-184-205-7"</span>
+
+<span class="comment">// Counter-examples — every one of these MUST be rejected</span>
+<span class="str">"T264918063"</span>   <span class="comment">// wrong check digit</span>
+<span class="str">"T274918062"</span>   <span class="comment">// wrong year segment — Verhoeff catches it</span>
+<span class="str">"T264817062"</span>   <span class="comment">// transposition (918 → 817)</span>
+<span class="str">"T260491806"</span>   <span class="comment">// leading zero in body</span>
+<span class="str">"T26491806"</span>    <span class="comment">// missing check digit</span></pre>
+</section>
+
+<!-- ════════════════════════════ PART H — NBREC TICKET ═══════════════════ -->
+<section id="part-h" style="background:var(--brand-secondary);color:#fff;border-bottom:none">
+  <div class="eyebrow" style="color:#fff;opacity:0.7;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;margin-bottom:8px">Part H  ·  workflow class</div>
+  <h2 style="color:#fff;font-size:30px">NBREC + Pickup Ticket · <code style="background:transparent;color:#fff;font-family:'SF Mono',Consolas,monospace;font-size:26px">R-YY-XXX-XXX-D</code></h2>
+  <p style="color:rgba(255,255,255,0.85);font-size:15px;max-width:760px;margin-top:6px">Any workflow where a CSP physically retrieves a Netbox — whether enforcement recovery after service exit (NBREC) or cooperative pickup (router swap, customer move, etc.). One identifier family covers both. Doctrine §10.3.4 prefix <code style="background:transparent;color:#fff">R</code>.</p>
+  <p style="color:rgba(255,255,255,0.65);font-size:13px;margin-top:8px"><em>Consolidates Section 8 (NBREC) + Section 9 (Pickup). Section 9 closed by absorption.</em></p>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">H1</span>The locked format</h2>
+  <p class="h2sub">Same shape as Install + Service Ticket — workflow class consistency.</p>
+
+  <div class="id-explainer">
+    <div class="id">
+      <span class="prefix">R</span><span class="sep">-</span><span style="color:var(--text-secondary)">26</span><span class="sep">-</span><span class="body">528</span><span class="sep">-</span><span class="body">194</span><span class="sep">-</span><span class="check">9</span>
+    </div>
+    <div class="id-legend">
+      <span><i style="background:var(--brand-primary)"></i> Type prefix · <code>R</code> = Recovery</span>
+      <span><i style="background:var(--text-secondary)"></i> Year segment · 2 digits</span>
+      <span><i style="background:var(--text-primary)"></i> Body · 6 digits, scrambled per year</span>
+      <span><i style="background:var(--state-positive)"></i> Verhoeff check (covers YY+body)</span>
+    </div>
+  </div>
+
+  <div class="decision-grid">
+    <div class="decision">
+      <div class="k">Prefix</div>
+      <div class="v">R</div>
+      <div class="why">Doctrine-specified (§10.3.4). Unambiguous after Restore consolidation into Service Ticket (DECISION-6).</div>
+    </div>
+    <div class="decision">
+      <div class="k">Format</div>
+      <div class="v">Same as I + T</div>
+      <div class="why">Year segment, 6-digit body, 3+3 grouping, Verhoeff on YY+body. Workflow class consistency — CSP reads all ticket types with one rhythm.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Generation key</div>
+      <div class="v">Sixth distinct secret</div>
+      <div class="why">Per-year Feistel scramble with its own key — no cross-correlation with Install or Service Ticket scrambles.</div>
+    </div>
+    <div class="decision">
+      <div class="k">Volume today</div>
+      <div class="v">~10k/year</div>
+      <div class="why">1% utilisation of the 900k per-year capacity. Plenty of headroom.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">H2</span>NBREC vs Pickup — different scenarios, one identifier family</h2>
+  <p class="h2sub">Doctrinally separate, operationally the same. Distinction lives in task state, not the ID prefix.</p>
+
+  <div class="compare">
+    <div class="card">
+      <h4>NBREC (<code>task_type=NETBOX_RETURN</code>)</h4>
+      <div class="why"><strong>Trigger:</strong> customer has formally exited service; box hasn't come back voluntarily.<br>
+      <strong>Tone:</strong> enforcement — customer may refuse or be unreachable.<br>
+      <strong>Workflow:</strong> OCR-scan + photo proof, or "report unable" with refusal reason.</div>
+    </div>
+    <div class="card">
+      <h4>Pickup (<code>task_type=NETBOX_PICKUP</code>)</h4>
+      <div class="why"><strong>Trigger:</strong> any other reason to retrieve a box (router swap, downgrade, customer move, voluntary return).<br>
+      <strong>Tone:</strong> cooperative — customer expects collection.<br>
+      <strong>Workflow:</strong> verify device, ack receipt, transport to warehouse.</div>
+    </div>
+  </div>
+
+  <h3>Why consolidate into one identifier family</h3>
+  <p>Five smoking guns from the source that drove DECISION-9:</p>
+  <div class="panel">
+    <ul>
+      <li><code>HomeScreen.kt:297</code> — variable named <code>nbrecTasks</code> filters on <code>NETBOX_PICKUP</code>. Engineers treat them interchangeably.</li>
+      <li><code>HomeViewModel.kt:321</code> — both <code>NETBOX_PICKUP</code> and <code>NETBOX_RETURN</code> route to the same <code>CallContext.PICKUP</code>.</li>
+      <li><code>NbrecDrilldownContent</code> uses a state enum <code>S02_PENDING_PICKUP</code> — NBREC's own state machine uses "pickup" terminology.</li>
+      <li>Both flows share the implementation in <code>feature/pickup/</code> (OCR scanner, DevicePickupFlow, NetBoxCameraScreen).</li>
+      <li>The boundary blurs in real ops — a cooperative pickup that fails because the customer disappears <em>becomes</em> NBREC. One prefix means no re-issuance when state transitions.</li>
+    </ul>
+  </div>
+
+  <div class="callout">
+    <strong>What's preserved:</strong> the <code>task_type</code> field still distinguishes <code>NETBOX_RETURN</code> from <code>NETBOX_PICKUP</code> for analytics and routing. The identifier prefix doesn't need to.<br><br>
+    <strong>What's gained:</strong> one fewer secret key, one fewer migration, one fewer family for CSPs to learn. No re-issuance when a Pickup escalates into a Recovery.
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">H3</span>Where NBREC Ticket ID appears on the UI</h2>
+
+  <table class="surfaces">
+    <thead><tr><th>#</th><th>Surface</th><th>Source file</th><th>Form</th></tr></thead>
+    <tbody>
+      <tr><td>H3.1</td><td>Home feed — Pickup card</td><td><code>feature/home/.../ui/feed/TaskCard.kt</code></td><td>Short (<code>#3727</code>) · LIVE</td></tr>
+      <tr><td>H3.2</td><td>Home feed — NBREC card</td><td><code>feature/home/.../ui/feed/TaskCard.kt</code></td><td>Short (<code>#1949</code>) · LIVE</td></tr>
+      <tr><td>H3.3</td><td>NBREC group card (batch)</td><td><code>feature/home/.../ui/feed/NbrecGroupCard.kt</code></td><td>Short, per ticket in the group · uses same <code>shortDisplay()</code></td></tr>
+      <tr><td>H3.4</td><td>Pickup drilldown topbar</td><td><code>feature/home/.../ui/TaskDrilldownScreen.kt</code></td><td>Currently shows <strong>device ID</strong> (vendor serial) — intentional carve-out from DECISION-6 (box label matters when physically handling the box)</td></tr>
+      <tr><td>H3.5</td><td>NBREC scanner</td><td><code>feature/home/.../drilldowns/netbox_recovery/NbrecOcrScanScreen.kt</code></td><td><strong>No ticket-ID surface today</strong> — opens straight into OCR. Small follow-up to add.</td></tr>
+      <tr><td>H3.6</td><td>Report-unable confirmation sheet</td><td><code>feature/home/.../drilldowns/netbox_recovery/ReportUnableSheet.kt</code></td><td>Full (canonical reference) — pending</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>NBREC drilldown UI gap:</strong> tapping an NBREC card routes directly to <code>AppRoutes.NETBOX_BATCH_SELECT</code> → <code>NbrecOcrScanScreen</code>, bypassing the <code>TaskDrilldownScreen</code> topbar. The screen header reads just "नेट बॉक्स स्कैन" — no ticket-ID visible. Worth adding the ticket short form to that header in the next NBREC UI iteration so CSPs can confirm which ticket they're working.
+  </div>
+
+  <div class="preview-rail">
+
+    <div class="phone-card">
+      <div style="text-align:center"><span class="badge">H3.1 + H3.2 · LIVE FROM APK</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="notch"></div>
+          <img src="screens/nbrec-pickup-feed-live.png" alt="Home feed with Pickup #3727 and NBREC #1949 cards both visible" />
+        </div>
+      </div>
+      <div class="caption">
+        <div class="title">Home feed · both R-ticket types</div>
+        <div class="sub">Pickup card (<code>नेट बॉक्स पिकअप · #3727</code>) and NBREC card (<code>नेट बॉक्स वापसी · #1949</code>) both visible. Different <code>task_type</code>, different Hindi labels, but <strong>same identifier family</strong> — both <code>R-…</code>. <code>R-26-104-372-7</code> and <code>R-26-528-194-9</code> respectively.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <h3>Where the formatter is called</h3>
+  <div class="panel">
+    <ul>
+      <li><code>TaskCard.kt</code> — shared with Install / Service Ticket. Uses <code>WiomIdFormatter.shortDisplay(card.authorityEntityId)</code>.</li>
+      <li><code>TaskDrilldownScreen.kt:148</code> — topbar logic extends to NETBOX_RETURN: ticket short form (not vendor serial). Carve-out for NETBOX_PICKUP only (where box label is the operational anchor).</li>
+      <li>Mock fixture: <code>app/src/mock/assets/mocks/home/feed.json</code> gains a new NETBOX_RETURN entry with valid <code>R265281949</code>.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">H4</span>What the backend needs to do (NBREC)</h2>
+
+  <table class="surfaces">
+    <thead><tr><th>Ref</th><th>What backend must do</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>BE-R1</td>
+        <td>Pick a per-year Feistel / MMI over <code>0 – 899,999</code>. <strong>Sixth distinct key</strong> — different from CSP, Customer, Connection, Install, Service Ticket scrambles.</td>
+        <td>Defines the box-retrieval workflow scramble.</td>
+      </tr>
+      <tr>
+        <td>BE-R2</td>
+        <td>Maintain a single counter <code>r_ticket_pk_YYYY</code> per calendar year that issues IDs for both <code>NETBOX_RETURN</code> and <code>NETBOX_PICKUP</code> tasks. Reset to 1 every January 1.</td>
+        <td>One pool for both task types — fewer moving parts, no re-issuance when a pickup escalates into a recovery.</td>
+      </tr>
+      <tr>
+        <td>BE-R3</td>
+        <td>Compute Verhoeff check on <code>YY + body</code>. Append. Store canonical 10-char string (e.g. <code>R265281949</code>) on each ticket record as indexed column.</td>
+        <td>Same check-digit discipline as every other ID.</td>
+      </tr>
+      <tr>
+        <td>BE-R4</td>
+        <td>Surface on the existing <code>id</code> / <code>authority_entity_id</code> field for both NETBOX_RETURN and NETBOX_PICKUP tasks. App reads from these.</td>
+        <td>No new fields needed.</td>
+      </tr>
+      <tr>
+        <td>BE-R5</td>
+        <td>Keep the <code>task_type</code> field intact (<code>NETBOX_RETURN</code> vs <code>NETBOX_PICKUP</code>) for analytics and routing.</td>
+        <td>Operational distinction is preserved at the task-type layer, not the identifier prefix.</td>
+      </tr>
+      <tr>
+        <td>BE-R6</td>
+        <td>If a pickup ticket transitions into recovery state (customer disappears), <strong>keep the same R-ID</strong>. Just update <code>task_type</code> from <code>NETBOX_PICKUP</code> → <code>NETBOX_RETURN</code>.</td>
+        <td>One of the main reasons for consolidation: no re-issuance noise on state transitions.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">H5</span>Test vectors for backend implementers (NBREC)</h2>
+  <p class="h2sub">Verhoeff-valid canonical strings. Guarded in <code>PrintValidExamples.compute mock nbrec ids</code>.</p>
+
+  <pre class="code"><span class="comment">// NBREC IDs — year 2026, 6-digit body + Verhoeff(YY+body)</span>
+<span class="str">"R265281949"</span>   <span class="comment">// year 26, body 528194, check 9 → "R-26-528-194-9"</span>
+<span class="str">"R261043727"</span>   <span class="comment">// year 26, body 104372, check 7 → "R-26-104-372-7"</span>
+<span class="str">"R266930175"</span>   <span class="comment">// year 26, body 693017, check 5 → "R-26-693-017-5"</span>
+<span class="str">"R262456804"</span>   <span class="comment">// year 26, body 245680, check 4 → "R-26-245-680-4"</span>
+
+<span class="comment">// Counter-examples — every one of these MUST be rejected</span>
+<span class="str">"R265281948"</span>   <span class="comment">// wrong check digit</span>
+<span class="str">"R275281949"</span>   <span class="comment">// wrong year segment — Verhoeff catches it</span>
+<span class="str">"R265821949"</span>   <span class="comment">// transposition (281 → 821)</span>
+<span class="str">"R260528194"</span>   <span class="comment">// leading zero in body</span>
+<span class="str">"R26528194"</span>    <span class="comment">// missing check digit</span></pre>
+</section>
+
+<!-- ─────────────────────────────────────────────────────────────────────── -->
+<section>
+  <h2><span class="num">Z</span>Coming next</h2>
+  <p class="h2sub">4 more identifier families to lock.</p>
+  <div class="panel">
+    <ul>
+      <li><strong>Part E — Netbox</strong> (<code>N-…</code>) — <em>deferred, will revisit</em>.</li>
+      <li>Recharge, Helpdesk, Exit — Parts J–L.</li>
+      <li><s>Part I — Pickup Ticket</s> — <strong>closed</strong> (consolidated into Part H above).</li>
+      <li><s>Part M — Customer Service Ticket</s> — <strong>closed</strong> (consolidated into Part G).</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div>Wiom CSP App · Identifier v2 · Section 1 — CSP Identity · 2026-05-16</div>
+  <div>Generated from branch <code>Identifier-v2</code> · Backend coordination: <code>BACKEND_NOTES.md</code> at repo root</div>
+</footer>
+
+</body>
+</html>
